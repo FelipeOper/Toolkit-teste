@@ -74,6 +74,43 @@ python cortes.py partida.mp4 --previa
 python cortes.py live.mp4 --marcas 12:30,47:05,1:15:20
 ```
 
+## Memes no momento do lance
+
+Coloque áudios de meme (mp3, wav, ogg…) na pasta **`memes`**, ao lado do `cortes.py`. Com a
+pasta lá, o `cortar.bat` já usa ela sozinho. Cada corte ganha um meme sorteado, e os memes só se
+repetem depois que todos da pasta já foram usados. O meme entra meio segundo depois do lance e o
+som do jogo abaixa enquanto ele toca. Se o meme for maior que o corte, o corte estica até 10 s
+para ele terminar.
+
+**Baixar do myinstants:** dê dois cliques no **`baixar_memes.bat`** e cole os links, um por vez.
+- Link de um som (`myinstants.com/pt/instant/...`): baixa aquele som.
+- Link de busca (`myinstants.com/pt/search/?name=meme`): baixa os sons da página (até 20).
+
+Pelo terminal:
+
+```powershell
+python baixar_memes.py https://www.myinstants.com/pt/instant/NOME-DO-SOM/
+python baixar_memes.py "https://www.myinstants.com/pt/search/?name=meme" --max 10
+```
+
+Se o baixador falhar (o site pode mudar), use o botão **Baixar** do próprio site e salve o MP3
+dentro da pasta `memes`. Dá no mesmo.
+
+**Escolher o meme de cada lance** (com os tempos anotados na live):
+
+```powershell
+python cortes.py live.mp4 --memes memes --marcas "12:30=uepa,47:05=risada,1:15:20"
+```
+
+Aqui o lance das 12:30 usa `memes/uepa.mp3`, o das 47:05 usa `memes/risada.mp3` e o último sorteia um da pasta.
+
+Ajustes: `--meme-atraso 1.5` (entra mais tarde; negativo entra antes do lance),
+`--meme-volume 0.8` e `--jogo-volume 0.5` (abaixa menos o jogo; `1` = não abaixa).
+
+> Áudios de meme costumam ser trechos de programas, filmes ou músicas. Em geral passam por serem
+> curtos, mas o TikTok e o YouTube podem marcar direitos autorais. Se um vídeo for marcado, troque
+> aquele meme.
+
 ### Opções
 
 | opção | o que faz | padrão |
@@ -83,7 +120,10 @@ python cortes.py live.mp4 --marcas 12:30,47:05,1:15:20
 | `--antes S` / `--depois S` | segundos antes e depois do lance | `12` / `8` |
 | `--limiar dB` | sensibilidade: **menor = mais cortes**, maior = só os gritos grandes | `6` |
 | `--cenas` | detecta replay para priorizar gols (bem mais lento: decodifica o vídeo todo) | desligado |
-| `--marcas t1,t2` | corta nos tempos que você passar, sem detecção automática | — |
+| `--marcas t1,t2` | corta nos tempos que você passar, sem detecção automática (`t=meme` escolhe o meme) | — |
+| `--memes PASTA` | um meme por corte, no momento do lance | — (o `.bat` usa `memes/` se existir) |
+| `--meme-atraso S` | segundos depois do lance para o meme entrar | `0.5` |
+| `--meme-volume` / `--jogo-volume` | volume do meme / do jogo enquanto o meme toca | `1.0` / `0.35` |
 | `--zoom 1.3` | no vertical, aumenta o jogo (corta um pouco das laterais) | `1.0` |
 | `--assinatura "@x"` | texto fixo no vídeo | — |
 | `--compilacao` | junta todos os cortes num vídeo só | desligado |

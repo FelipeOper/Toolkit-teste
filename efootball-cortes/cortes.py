@@ -14,6 +14,8 @@ Uso rapido:
     python cortes.py pasta_com_videos/ --formato ambos --compilacao
     python cortes.py gravacao.webm --previa             (so lista, nao corta)
     python cortes.py live.mp4 --marcas 12:30,47:05      (corta nos tempos que voce anotou)
+    python cortes.py partida.mp4 --memes memes/         (meme no momento de cada lance)
+    python cortes.py live.mp4 --marcas 12:30=uepa.mp3   (meme escolhido para o lance)
 
 Precisa de: Python 3.9+, numpy e ffmpeg/ffprobe no PATH.
 """
@@ -23,6 +25,7 @@ from __future__ import annotations
 import argparse
 import csv
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -37,6 +40,7 @@ except ImportError:  # mensagem amigavel em vez de traceback
     sys.exit("Falta o numpy. Instale com:  python -m pip install numpy")
 
 EXTENSOES = {".mp4", ".webm", ".mkv", ".mov", ".m4v", ".ts"}
+EXT_AUDIO = {".mp3", ".wav", ".ogg", ".m4a", ".aac", ".opus", ".flac"}
 TAXA_AUDIO = 8000  # Hz; suficiente para medir volume e leve de processar
 JANELA = 0.25  # segundos por medicao de volume
 # nomes dos arquivos que o proprio script gera (nao reprocessar)
@@ -142,6 +146,9 @@ class Lance:
     origem: str = "audio"
     corte_ini: float = 0.0
     corte_fim: float = 0.0
+    meme: Path | None = None
+    meme_em: float = 0.0  # segundos depois do inicio do corte
+    meme_dur: float = 0.0
     arquivos: list = field(default_factory=list)
 
     @property
@@ -294,14 +301,39 @@ def montar_filtro(formato: str, hdr: bool, zoom: float, texto: str | None,
     return g + ",format=yuv420p[v]"
 
 
+def filtro_meme(tem_audio: bool, comprimento: float, em: float, dur: float,
+                volume: float, jogo_volume: float) -> str:
+    """Mistura o meme sobre o audio do jogo, abaixando o jogo enquanto ele toca."""
+    estereo = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
+    atraso = int(round(em * 1000))
+    m = f"[1:a]{estereo},volume={volume}"
+    fade_em = comprimento - em - 0.4  # meme cortado no fim do clipe: some suave
+    if fade_em < dur:
+        m += f",afade=t=out:st={max(fade_em, 0):.2f}:d=0.4"
+    m += f",adelay={atraso}:all=1,apad"
+    if not tem_audio:
+        return f"{m}[a]"
+    fim = em + dur
+    return (f"[0:a:0]{estereo},volume={jogo_volume}:enable='between(t,{em:.2f},{fim:.2f})'[jogo];"
+            f"{m}[m];[jogo][m]amix=inputs=2:duration=first:normalize=0,"
+            f"alimiter=limit=0.95:level=false[a]")
+
+
 def exportar(origem: Path, ini: float, fim: float, destino: Path, formato: str,
              hdr: bool, zoom: float, texto: str | None, fonte: str | None,
-             tem_audio: bool, crf: int) -> None:
+             tem_audio: bool, crf: int, lance: Lance | None = None,
+             meme_volume: float = 1.0, jogo_volume: float = 0.35) -> None:
     filtro = montar_filtro(formato, hdr, zoom, texto, fonte)
-    cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{ini:.3f}", "-i", str(origem),
-           "-t", f"{fim - ini:.3f}", "-filter_complex", filtro, "-map", "[v]"]
-    if tem_audio:
-        cmd += ["-map", "0:a:0", "-c:a", "aac", "-b:a", "160k", "-ar", "48000"]
+    cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{ini:.3f}", "-i", str(origem)]
+    meme = lance.meme if lance else None
+    if meme:
+        cmd += ["-i", str(meme)]
+        filtro += ";" + filtro_meme(tem_audio, fim - ini, lance.meme_em, lance.meme_dur,
+                                    meme_volume, jogo_volume)
+    cmd += ["-t", f"{fim - ini:.3f}", "-filter_complex", filtro, "-map", "[v]"]
+    if meme or tem_audio:
+        cmd += ["-map", "[a]" if meme else "0:a:0",
+                "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2"]
     cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf),
             "-r", "60", "-fps_mode", "cfr", "-movflags", "+faststart", str(destino)]
     r = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
@@ -353,6 +385,65 @@ def escolher_cortes(lances: list[Lance], duracao: float, antes: float,
     return sorted(escolhidos, key=lambda x: x.corte_ini)
 
 
+def listar_memes(caminho: str | None) -> list[Path]:
+    if not caminho:
+        return []
+    p = Path(caminho)
+    if p.is_dir():
+        return sorted(x for x in p.rglob("*") if x.suffix.lower() in EXT_AUDIO)
+    if p.is_file():
+        return [p]
+    sys.exit(f"Nao encontrei os memes em: {caminho}")
+
+
+def achar_meme(nome: str, pasta: str | None) -> Path:
+    candidatos = [Path(nome)]
+    if pasta and Path(pasta).is_dir():
+        candidatos += [Path(pasta) / nome] + [Path(pasta) / (nome + e) for e in EXT_AUDIO]
+    for c in candidatos:
+        if c.is_file():
+            return c
+    raise argparse.ArgumentTypeError(f"meme nao encontrado: {nome}")
+
+
+_dur_cache: dict[Path, float] = {}
+
+
+def duracao_audio(caminho: Path) -> float:
+    if caminho not in _dur_cache:
+        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                              "-of", "csv=p=0", str(caminho)],
+                             capture_output=True, text=True, errors="replace").stdout
+        try:
+            _dur_cache[caminho] = float(out.strip())
+        except ValueError:
+            raise RuntimeError(f"nao consegui ler o audio do meme {caminho.name}")
+    return _dur_cache[caminho]
+
+
+def encaixar_memes(escolhidos: list[Lance], memes: list[Path], duracao: float,
+                   semente: str, atraso: float, estender_max: float = 10.0) -> None:
+    """Sorteia memes (sem repetir ate acabar a pasta) e cabe cada um no seu corte."""
+    fila: list[Path] = []
+    rnd = random.Random(semente)
+    for l in escolhidos:
+        if l.meme is None and memes:
+            if not fila:
+                fila = memes[:]
+                rnd.shuffle(fila)
+            l.meme = fila.pop()
+        if l.meme is None:
+            continue
+        l.meme_dur = duracao_audio(l.meme)
+        l.meme_em = max(0.0, l.inicio - l.corte_ini + atraso)
+        # estica o corte para o meme terminar (ate 10 s a mais)
+        precisa = l.corte_ini + l.meme_em + l.meme_dur + 0.5
+        novo_fim = min(precisa, l.corte_fim + estender_max)
+        if duracao:
+            novo_fim = min(novo_fim, duracao)
+        l.corte_fim = max(l.corte_fim, novo_fim)
+
+
 def processar(video: Path, args) -> None:
     print(f"\n=== {video.name}")
     info = sondar(video)
@@ -363,8 +454,8 @@ def processar(video: Path, args) -> None:
           + (", HDR (vai ser convertido para cores normais)" if info["hdr"] else ""))
 
     if args.marcas:
-        lances = [Lance(inicio=t, fim=t, pico=t, pontuacao=0.0, origem="marca")
-                  for t in args.marcas]
+        lances = [Lance(inicio=t, fim=t, pico=t, pontuacao=0.0, origem="marca", meme=m)
+                  for t, m in args.marcas]
         escolhidos = escolher_cortes(lances, dur, args.antes, args.depois, 0, unir=True)
     else:
         if not info["tem_audio"]:
@@ -386,6 +477,7 @@ def processar(video: Path, args) -> None:
     if not escolhidos:
         print("  nenhum lance passou do limiar. Tente --limiar 4 (mais sensivel).")
         return
+    encaixar_memes(escolhidos, args.lista_memes, dur, video.name, args.meme_atraso)
 
     saida = Path(args.saida) / video.stem if args.saida else video.parent / "cortes" / video.stem
     saida.mkdir(parents=True, exist_ok=True)
@@ -393,6 +485,8 @@ def processar(video: Path, args) -> None:
     print(f"\n  {'#':>2}  {'lance':>8}  {'corte':>15}  {'pontos':>6}  obs")
     for n, l in enumerate(escolhidos, 1):
         obs = "provavel gol (replay)" if l.provavel_gol else ("marcado" if l.origem == "marca" else "")
+        if l.meme:
+            obs = (obs + "  " if obs else "") + f"meme: {l.meme.name}"
         print(f"  {n:>2}  {hms(l.inicio):>8}  {hms(l.corte_ini) + '-' + hms(l.corte_fim):>15}"
               f"  {l.pontuacao:>6}  {obs}")
 
@@ -414,7 +508,8 @@ def processar(video: Path, args) -> None:
                     destino = saida / nome
                     print(f"  exportando {nome} ...", flush=True)
                     exportar(video, l.corte_ini, l.corte_fim, destino, fmt, info["hdr"],
-                             args.zoom, texto_arq, fonte, info["tem_audio"], args.crf)
+                             args.zoom, texto_arq, fonte, info["tem_audio"], args.crf,
+                             l, args.meme_volume, args.jogo_volume)
                     l.arquivos.append(destino)
             if args.compilacao:
                 for i, fmt in enumerate(formatos):
@@ -429,10 +524,11 @@ def processar(video: Path, args) -> None:
     with open(saida / "cortes.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, delimiter=";")
         w.writerow(["n", "lance", "corte_inicio", "corte_fim", "pontuacao",
-                    "trocas_camera", "provavel_gol", "arquivos"])
+                    "trocas_camera", "provavel_gol", "meme", "arquivos"])
         for n, l in enumerate(escolhidos, 1):
             w.writerow([n, hms(l.inicio), hms(l.corte_ini), hms(l.corte_fim), l.pontuacao,
                         l.trocas_camera, "sim" if l.provavel_gol else "",
+                        l.meme.name if l.meme else "",
                         " | ".join(p.name for p in l.arquivos)])
     print(f"\n  pronto -> {saida}")
 
@@ -467,8 +563,15 @@ def main(argv=None) -> None:
                     help="dB acima do normal para contar como lance (menor = mais cortes)")
     ap.add_argument("--cenas", action="store_true",
                     help="tambem detecta replays para priorizar gols (mais lento)")
-    ap.add_argument("--marcas", type=lambda s: [ler_tempo(x) for x in s.split(",") if x.strip()],
-                    help="tempos do lance separados por virgula, ex.: 12:30,1:02:10 (pula a deteccao)")
+    ap.add_argument("--marcas",
+                    help="tempos do lance separados por virgula, ex.: 12:30,1:02:10 (pula a "
+                         "deteccao). Meme especifico: 12:30=uepa.mp3")
+    ap.add_argument("--memes", help="pasta (ou arquivo) com audios de meme; um por corte, sorteado")
+    ap.add_argument("--meme-atraso", type=float, default=0.5,
+                    help="segundos depois do lance para o meme comecar (negativo = antes)")
+    ap.add_argument("--meme-volume", type=float, default=1.0, help="volume do meme (1 = original)")
+    ap.add_argument("--jogo-volume", type=float, default=0.35,
+                    help="volume do jogo enquanto o meme toca (1 = nao abaixa)")
     ap.add_argument("--zoom", type=float, default=1.0,
                     help="no vertical, aumenta o jogo (1.3 = 30%% maior, corta as laterais)")
     ap.add_argument("--assinatura", help="texto no video, ex.: @seucanal")
@@ -477,6 +580,19 @@ def main(argv=None) -> None:
     ap.add_argument("--previa", action="store_true", help="so lista os lances, sem exportar")
     ap.add_argument("--crf", type=int, default=20, help="qualidade x264 (menor = melhor/maior)")
     args = ap.parse_args(argv)
+    args.lista_memes = listar_memes(args.memes)
+    if args.marcas:
+        marcas = []
+        for item in args.marcas.split(","):
+            if not item.strip():
+                continue
+            tempo, _, meme = item.partition("=")
+            try:
+                marcas.append((ler_tempo(tempo), achar_meme(meme.strip(), args.memes)
+                               if meme.strip() else None))
+            except argparse.ArgumentTypeError as e:
+                ap.error(str(e))
+        args.marcas = marcas
 
     checar_ffmpeg()
     videos = listar_videos(args.entradas)
