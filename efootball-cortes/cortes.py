@@ -1,0 +1,490 @@
+#!/usr/bin/env python3
+"""
+Cortes automaticos de eFootball a partir das gravacoes do PS5 (ou VOD de live).
+
+Como acha os lances: no eFootball, gol, chance clara, defesa dificil e bola na
+trave fazem a torcida e o narrador "explodirem". O script mede o volume do audio
+ao longo da partida, compara com o nivel normal daquele trecho e marca os
+momentos em que o som sobe bem acima do normal. Opcionalmente (--cenas) tambem
+procura as trocas de camera do replay, que quase sempre vem depois de um gol,
+e da mais peso a esses lances.
+
+Uso rapido:
+    python cortes.py gravacao.mp4
+    python cortes.py pasta_com_videos/ --formato ambos --compilacao
+    python cortes.py gravacao.webm --previa             (so lista, nao corta)
+    python cortes.py live.mp4 --marcas 12:30,47:05      (corta nos tempos que voce anotou)
+
+Precisa de: Python 3.9+, numpy e ffmpeg/ffprobe no PATH.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass, field
+from pathlib import Path
+
+try:
+    import numpy as np
+except ImportError:  # mensagem amigavel em vez de traceback
+    sys.exit("Falta o numpy. Instale com:  python -m pip install numpy")
+
+EXTENSOES = {".mp4", ".webm", ".mkv", ".mov", ".m4v", ".ts"}
+TAXA_AUDIO = 8000  # Hz; suficiente para medir volume e leve de processar
+JANELA = 0.25  # segundos por medicao de volume
+
+# Saida no console do Windows nao quebra com o "™" do nome dos arquivos do PS5
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(errors="replace")
+    except Exception:
+        pass
+
+
+# --------------------------------------------------------------------------- #
+# Utilidades
+# --------------------------------------------------------------------------- #
+
+def checar_ffmpeg() -> None:
+    faltando = [p for p in ("ffmpeg", "ffprobe") if shutil.which(p) is None]
+    if faltando:
+        sys.exit(
+            "Nao encontrei " + " e ".join(faltando) + " no PATH.\n"
+            "Windows: abra o PowerShell e rode  winget install Gyan.FFmpeg  "
+            "(depois feche e abra o terminal de novo)."
+        )
+
+
+def hms(seg: float) -> str:
+    seg = max(0, int(round(seg)))
+    h, r = divmod(seg, 3600)
+    m, s = divmod(r, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
+
+
+def hms_arquivo(seg: float) -> str:
+    seg = max(0, int(round(seg)))
+    h, r = divmod(seg, 3600)
+    m, s = divmod(r, 60)
+    return f"{h}h{m:02d}m{s:02d}s" if h else f"{m:02d}m{s:02d}s"
+
+
+def ler_tempo(txt: str) -> float:
+    """Aceita 75, 1:15, 01:02:03 ou 1:02:03.5"""
+    partes = txt.strip().split(":")
+    try:
+        valores = [float(p) for p in partes]
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"tempo invalido: {txt!r}")
+    total = 0.0
+    for v in valores:
+        total = total * 60 + v
+    return total
+
+
+def sondar(caminho: Path) -> dict:
+    cmd = [
+        "ffprobe", "-v", "error",
+        "-show_entries", "format=duration:stream=codec_type,width,height,color_transfer",
+        "-of", "default=noprint_wrappers=1", str(caminho),
+    ]
+    out = subprocess.run(cmd, capture_output=True, text=True, errors="replace").stdout
+    info = {"duracao": 0.0, "largura": 0, "altura": 0, "hdr": False, "tem_audio": False}
+    tipo = None
+    for linha in out.splitlines():
+        if "=" not in linha:
+            continue
+        k, v = linha.split("=", 1)
+        if k == "codec_type":
+            tipo = v
+            if v == "audio":
+                info["tem_audio"] = True
+        elif k == "duration":
+            try:
+                info["duracao"] = float(v)
+            except ValueError:
+                pass
+        elif tipo == "video" and k == "width" and v.isdigit() and not info["largura"]:
+            info["largura"] = int(v)
+        elif tipo == "video" and k == "height" and v.isdigit() and not info["altura"]:
+            info["altura"] = int(v)
+        elif tipo == "video" and k == "color_transfer" and v in ("smpte2084", "arib-std-b67"):
+            info["hdr"] = True
+    return info
+
+
+def aspas_filtro(valor: str) -> str:
+    """Valor de opcao de filtro do ffmpeg (ex.: caminho C:/... no Windows)."""
+    valor = valor.replace("\\", "/").replace("'", "")
+    return "'" + valor.replace(":", "\\:") + "'"
+
+
+# --------------------------------------------------------------------------- #
+# Deteccao de lances
+# --------------------------------------------------------------------------- #
+
+@dataclass
+class Lance:
+    inicio: float  # quando o som comeca a subir (o lance em si)
+    fim: float
+    pico: float
+    pontuacao: float
+    trocas_camera: int = 0
+    origem: str = "audio"
+    corte_ini: float = 0.0
+    corte_fim: float = 0.0
+    arquivos: list = field(default_factory=list)
+
+    @property
+    def provavel_gol(self) -> bool:
+        return self.trocas_camera >= 2
+
+
+def volume_em_db(caminho: Path) -> np.ndarray:
+    """Volume (dB) a cada JANELA segundos, lendo o audio em blocos."""
+    cmd = ["ffmpeg", "-v", "error", "-i", str(caminho), "-vn", "-sn",
+           "-ac", "1", "-ar", str(TAXA_AUDIO), "-f", "s16le", "-"]
+    passo = int(TAXA_AUDIO * JANELA)
+    bytes_janela = passo * 2
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    blocos, resto = [], b""
+    while True:
+        buf = proc.stdout.read(bytes_janela * 4000)
+        if not buf:
+            break
+        buf = resto + buf
+        n = len(buf) // bytes_janela
+        if n:
+            a = np.frombuffer(buf[: n * bytes_janela], dtype="<i2").astype(np.float32)
+            a = a.reshape(n, passo)
+            blocos.append(np.sqrt(np.mean(a * a, axis=1)))
+        resto = buf[n * bytes_janela:]
+    erro = proc.stderr.read().decode(errors="replace")
+    proc.wait()
+    if not blocos:
+        raise RuntimeError("nao consegui ler o audio. " + erro.strip()[-300:])
+    rms = np.concatenate(blocos)
+    return (20 * np.log10(rms / 32768.0 + 1e-6)).astype(np.float32)
+
+
+def mediana_movel(x: np.ndarray, n: int) -> np.ndarray:
+    h = n // 2
+    if len(x) <= n:
+        return np.full_like(x, np.median(x))
+    pad = np.pad(x, (h, h), mode="reflect")  # espelha: a borda nao vira referencia falsa
+    janelas = np.lib.stride_tricks.sliding_window_view(pad, 2 * h + 1)
+    return np.median(janelas, axis=1).astype(np.float32)
+
+
+def media_movel(x: np.ndarray, n: int) -> np.ndarray:
+    if n <= 1 or len(x) <= n:
+        return x
+    h = n // 2
+    pad = np.pad(x, (h, n - 1 - h), mode="edge")  # repete a borda (dB e negativo; zero criaria pico falso)
+    return np.convolve(pad, np.ones(n, dtype=np.float32) / n, mode="valid")
+
+
+def detectar_lances(db: np.ndarray, limiar: float, base_seg: float = 45.0,
+                    min_dur: float = 1.0, juntar_seg: float = 2.0) -> list[Lance]:
+    base = mediana_movel(db, int(base_seg / JANELA))
+    db_s = media_movel(db, int(1.0 / JANELA))
+    exc = db_s - base
+    piso = np.percentile(db_s, 50)  # ignora "picos" em trechos quase mudos (menu)
+    acima = (exc > limiar) & (db_s > piso)
+
+    # trechos continuos acima do limiar
+    regioes = []
+    i, n = 0, len(acima)
+    while i < n:
+        if acima[i]:
+            j = i
+            while j < n and acima[j]:
+                j += 1
+            regioes.append([i, j])
+            i = j
+        else:
+            i += 1
+    # junta trechos muito proximos (a torcida respira no meio do grito)
+    juntas: list[list[int]] = []
+    for r in regioes:
+        if juntas and (r[0] - juntas[-1][1]) * JANELA < juntar_seg:
+            juntas[-1][1] = r[1]
+        else:
+            juntas.append(r)
+
+    lances = []
+    for a, b in juntas:
+        if (b - a) * JANELA < min_dur:
+            continue
+        trecho = exc[a:b]
+        k = int(np.argmax(trecho))
+        pont = float(np.clip(trecho - limiar, 0, None).sum() * JANELA + trecho[k])
+        lances.append(Lance(inicio=a * JANELA, fim=b * JANELA,
+                            pico=(a + k) * JANELA, pontuacao=round(pont, 1)))
+    return lances
+
+
+def trocas_de_camera(caminho: Path, sensibilidade: float = 0.4) -> list[float]:
+    """Instantes com corte seco de imagem (entrada/saida de replay)."""
+    filtro = f"fps=5,scale=320:-2,select='gt(scene,{sensibilidade})',showinfo"
+    cmd = ["ffmpeg", "-hide_banner", "-nostats", "-i", str(caminho),
+           "-an", "-sn", "-vf", filtro, "-f", "null", "-"]
+    err = subprocess.run(cmd, capture_output=True, text=True, errors="replace").stderr
+    return [float(m) for m in re.findall(r"pts_time:([0-9.]+)", err)]
+
+
+# --------------------------------------------------------------------------- #
+# Exportacao
+# --------------------------------------------------------------------------- #
+
+def cadeia_hdr() -> str:
+    return ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,"
+            "tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,")
+
+
+def fonte_padrao() -> str | None:
+    candidatos = [
+        "C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/arial.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+    ]
+    return next((c for c in candidatos if os.path.exists(c)), None)
+
+
+def filtro_texto(arquivo_texto: str, fonte: str | None, tamanho: int, y: str) -> str:
+    partes = [f"textfile={aspas_filtro(arquivo_texto)}"]
+    if fonte:
+        partes.append(f"fontfile={aspas_filtro(fonte)}")
+    partes += [f"fontsize={tamanho}", "fontcolor=white@0.9", "borderw=3",
+               "bordercolor=black@0.7", "x=(w-tw)/2", f"y={y}"]
+    return "drawtext=" + ":".join(partes)
+
+
+def montar_filtro(formato: str, hdr: bool, zoom: float, texto: str | None,
+                  fonte: str | None) -> str:
+    pre = cadeia_hdr() if hdr else ""
+    if formato == "horizontal":
+        g = f"[0:v]{pre}scale='min(1920,iw)':-2:flags=lanczos"
+        if texto:
+            g += "," + filtro_texto(texto, fonte, 40, "h-th-40")
+        return g + ",format=yuv420p[v]"
+
+    # vertical 1080x1920: jogo no meio, fundo desfocado do proprio jogo
+    lf = int(round(1080 * max(zoom, 1.0) / 2) * 2)
+    fg = f"scale={lf}:-2:flags=lanczos"
+    if lf > 1080:
+        fg += ",crop=1080:ih"
+    g = (f"[0:v]{pre}split[a][b];"
+         f"[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+         f"scale=270:480,boxblur=10:2,scale=1080:1920,eq=brightness=-0.12[bg];"
+         f"[b]{fg}[fg];"
+         f"[bg][fg]overlay=(W-w)/2:(H-h)/2")
+    if texto:
+        g += "," + filtro_texto(texto, fonte, 56, "h*0.80")
+    return g + ",format=yuv420p[v]"
+
+
+def exportar(origem: Path, ini: float, fim: float, destino: Path, formato: str,
+             hdr: bool, zoom: float, texto: str | None, fonte: str | None,
+             tem_audio: bool, crf: int) -> None:
+    filtro = montar_filtro(formato, hdr, zoom, texto, fonte)
+    cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{ini:.3f}", "-i", str(origem),
+           "-t", f"{fim - ini:.3f}", "-filter_complex", filtro, "-map", "[v]"]
+    if tem_audio:
+        cmd += ["-map", "0:a:0", "-c:a", "aac", "-b:a", "160k", "-ar", "48000"]
+    cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf),
+            "-r", "60", "-fps_mode", "cfr", "-movflags", "+faststart", str(destino)]
+    r = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip()[-800:])
+
+
+def compilar(clipes: list[Path], destino: Path) -> None:
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False,
+                                     encoding="utf-8") as f:
+        for c in clipes:
+            f.write("file '" + str(c.resolve()).replace("'", "'\\''") + "'\n")
+        lista = f.name
+    try:
+        cmd = ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0",
+               "-i", lista, "-c", "copy", "-movflags", "+faststart", str(destino)]
+        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+        if r.returncode != 0:
+            raise RuntimeError(r.stderr.strip()[-800:])
+    finally:
+        os.unlink(lista)
+
+
+# --------------------------------------------------------------------------- #
+# Fluxo principal
+# --------------------------------------------------------------------------- #
+
+def escolher_cortes(lances: list[Lance], duracao: float, antes: float,
+                    depois: float, maximo: int, unir: bool = False) -> list[Lance]:
+    for l in lances:
+        l.corte_ini = max(0.0, l.inicio - antes)
+        l.corte_fim = min(duracao, l.inicio + depois) if duracao else l.inicio + depois
+    if unir:  # marcas manuais: lances colados viram um corte so, nada e descartado
+        unidos: list[Lance] = []
+        for l in sorted(lances, key=lambda x: x.corte_ini):
+            if unidos and l.corte_ini <= unidos[-1].corte_fim:
+                unidos[-1].corte_fim = max(unidos[-1].corte_fim, l.corte_fim)
+            else:
+                unidos.append(l)
+        return unidos
+    # melhores primeiro; descarta quem cair dentro de um corte ja escolhido
+    escolhidos: list[Lance] = []
+    for l in sorted(lances, key=lambda x: -x.pontuacao):
+        if any(l.corte_ini < e.corte_fim and e.corte_ini < l.corte_fim for e in escolhidos):
+            continue
+        escolhidos.append(l)
+        if maximo and len(escolhidos) >= maximo:
+            break
+    return sorted(escolhidos, key=lambda x: x.corte_ini)
+
+
+def processar(video: Path, args) -> None:
+    print(f"\n=== {video.name}")
+    info = sondar(video)
+    dur = info["duracao"]
+    if not dur:
+        print("  ! nao consegui ler a duracao; o arquivo esta completo?")
+    print(f"  {info['largura']}x{info['altura']}, {hms(dur)}"
+          + (", HDR (vai ser convertido para cores normais)" if info["hdr"] else ""))
+
+    if args.marcas:
+        lances = [Lance(inicio=t, fim=t, pico=t, pontuacao=0.0, origem="marca")
+                  for t in args.marcas]
+        escolhidos = escolher_cortes(lances, dur, args.antes, args.depois, 0, unir=True)
+    else:
+        if not info["tem_audio"]:
+            print("  ! este video nao tem audio; use --marcas para cortar manualmente")
+            return
+        print("  analisando o audio...")
+        db = volume_em_db(video)
+        lances = detectar_lances(db, args.limiar)
+        print(f"  {len(lances)} momentos de empolgacao encontrados")
+        if args.cenas and lances:
+            print("  procurando replays (trocas de camera)... pode demorar")
+            cortes = trocas_de_camera(video)
+            for l in lances:
+                l.trocas_camera = sum(1 for t in cortes if l.pico <= t <= l.pico + 30)
+                if l.provavel_gol:
+                    l.pontuacao = round(l.pontuacao * 1.5, 1)
+        escolhidos = escolher_cortes(lances, dur, args.antes, args.depois, args.max)
+
+    if not escolhidos:
+        print("  nenhum lance passou do limiar. Tente --limiar 4 (mais sensivel).")
+        return
+
+    saida = Path(args.saida) / video.stem if args.saida else video.parent / "cortes" / video.stem
+    saida.mkdir(parents=True, exist_ok=True)
+
+    print(f"\n  {'#':>2}  {'lance':>8}  {'corte':>15}  {'pontos':>6}  obs")
+    for n, l in enumerate(escolhidos, 1):
+        obs = "provavel gol (replay)" if l.provavel_gol else ("marcado" if l.origem == "marca" else "")
+        print(f"  {n:>2}  {hms(l.inicio):>8}  {hms(l.corte_ini) + '-' + hms(l.corte_fim):>15}"
+              f"  {l.pontuacao:>6}  {obs}")
+
+    formatos = ["vertical", "horizontal"] if args.formato == "ambos" else [args.formato]
+    texto_arq = None
+    if args.assinatura:
+        tf = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8")
+        tf.write(args.assinatura)
+        tf.close()
+        texto_arq = tf.name
+    fonte = args.fonte or fonte_padrao()
+
+    try:
+        if not args.previa:
+            print()
+            for n, l in enumerate(escolhidos, 1):
+                for fmt in formatos:
+                    nome = f"{n:02d}_{hms_arquivo(l.inicio)}_{fmt}.mp4"
+                    destino = saida / nome
+                    print(f"  exportando {nome} ...", flush=True)
+                    exportar(video, l.corte_ini, l.corte_fim, destino, fmt, info["hdr"],
+                             args.zoom, texto_arq, fonte, info["tem_audio"], args.crf)
+                    l.arquivos.append(destino)
+            if args.compilacao:
+                for i, fmt in enumerate(formatos):
+                    clipes = [l.arquivos[i] for l in escolhidos]
+                    destino = saida / f"compilacao_{fmt}.mp4"
+                    print(f"  juntando {destino.name} ...")
+                    compilar(clipes, destino)
+    finally:
+        if texto_arq:
+            os.unlink(texto_arq)
+
+    with open(saida / "cortes.csv", "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["n", "lance", "corte_inicio", "corte_fim", "pontuacao",
+                    "trocas_camera", "provavel_gol", "arquivos"])
+        for n, l in enumerate(escolhidos, 1):
+            w.writerow([n, hms(l.inicio), hms(l.corte_ini), hms(l.corte_fim), l.pontuacao,
+                        l.trocas_camera, "sim" if l.provavel_gol else "",
+                        " | ".join(p.name for p in l.arquivos)])
+    print(f"\n  pronto -> {saida}")
+
+
+def listar_videos(entradas: list[str]) -> list[Path]:
+    videos = []
+    for e in entradas:
+        p = Path(e)
+        if p.is_dir():
+            videos += sorted(x for x in p.rglob("*")
+                             if x.suffix.lower() in EXTENSOES and "cortes" not in x.parts)
+        elif p.is_file():
+            videos.append(p)
+        else:
+            print(f"! nao encontrei: {e}")
+    return videos
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(
+        description="Cortes automaticos de eFootball (gravacoes do PS5 / VOD de live).",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    ap.add_argument("entradas", nargs="+", help="arquivos de video ou pastas")
+    ap.add_argument("-o", "--saida", help="pasta de saida (padrao: ./cortes ao lado do video)")
+    ap.add_argument("--formato", choices=["vertical", "horizontal", "ambos"], default="vertical",
+                    help="vertical = Shorts/TikTok/Reels 1080x1920; horizontal = YouTube 16:9")
+    ap.add_argument("--max", type=int, default=10, help="maximo de cortes por video (0 = todos)")
+    ap.add_argument("--antes", type=float, default=12, help="segundos antes do lance (a jogada)")
+    ap.add_argument("--depois", type=float, default=8, help="segundos depois do lance (comemoracao)")
+    ap.add_argument("--limiar", type=float, default=6.0,
+                    help="dB acima do normal para contar como lance (menor = mais cortes)")
+    ap.add_argument("--cenas", action="store_true",
+                    help="tambem detecta replays para priorizar gols (mais lento)")
+    ap.add_argument("--marcas", type=lambda s: [ler_tempo(x) for x in s.split(",") if x.strip()],
+                    help="tempos do lance separados por virgula, ex.: 12:30,1:02:10 (pula a deteccao)")
+    ap.add_argument("--zoom", type=float, default=1.0,
+                    help="no vertical, aumenta o jogo (1.3 = 30%% maior, corta as laterais)")
+    ap.add_argument("--assinatura", help="texto no video, ex.: @seucanal")
+    ap.add_argument("--fonte", help="arquivo .ttf para a assinatura")
+    ap.add_argument("--compilacao", action="store_true", help="tambem junta todos os cortes num video")
+    ap.add_argument("--previa", action="store_true", help="so lista os lances, sem exportar")
+    ap.add_argument("--crf", type=int, default=20, help="qualidade x264 (menor = melhor/maior)")
+    args = ap.parse_args(argv)
+
+    checar_ffmpeg()
+    videos = listar_videos(args.entradas)
+    if not videos:
+        sys.exit("Nenhum video encontrado.")
+    for v in videos:
+        try:
+            processar(v, args)
+        except Exception as e:  # um arquivo ruim nao para o lote
+            print(f"  ! erro em {v.name}: {e}")
+
+
+if __name__ == "__main__":
+    main()
