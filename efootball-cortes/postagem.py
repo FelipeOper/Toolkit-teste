@@ -42,19 +42,22 @@ for _s in (sys.stdout, sys.stderr):
 # Textos
 # --------------------------------------------------------------------------- #
 
+# {div} so aparece quando a divisao da partida e conhecida (cortes.py --divisao)
 TITULOS_GOL = [
-    "Que golaço foi esse?! ⚽🔥", "Golaço na 1ª Divisão 🔥", "Esse eu tive que postar 😮‍💨⚽",
-    "Finalização de 1ª Divisão 🎯", "Pintura no eFootball 🎨⚽", "Gol pra ver no repeat 🔁⚽",
-    "Olha a frieza nesse gol 🥶⚽", "Esse gol merecia replay em câmera lenta 🎥",
+    "Que golaço foi esse?! ⚽🔥", "Esse eu tive que postar 😮‍💨⚽", "Finalização de respeito 🎯",
+    "Pintura no eFootball 🎨⚽", "Gol pra ver no repeat 🔁⚽", "Olha a frieza nesse gol 🥶⚽",
+    "Esse gol merecia replay em câmera lenta 🎥",
+    "Golaço na {div} 🔥", "Na {div} também sai pintura 🎨⚽",
 ]
 TITULOS_LANCE = [
-    "Que lance! 😱", "1ª Divisão é outro nível 🔥", "Olha essa jogada 👀",
-    "Lance absurdo no eFootball ⚽", "Isso aqui é 1ª Divisão 😤", "Jogada de rank alto 🔥",
-    "Não acreditei nesse lance 🤯", "Só quem joga 1ª Divisão entende 😮‍💨",
+    "Que lance! 😱", "Olha essa jogada 👀", "Lance absurdo no eFootball ⚽",
+    "Não acreditei nesse lance 🤯", "Essa jogada merecia gol 😮‍💨", "Que troca de passes 🔥",
+    "Lance da {div} 🔥", "Na {div} o jogo é assim 😤",
 ]
 TITULOS_COMP = [
-    "Top {n} lances da rodada 🔥", "{n} lances da 1ª Divisão que você precisa ver ⚽",
-    "Melhores momentos da semana no eFootball 🔥", "Só lance bom: {n} jogadas da 1ª Divisão 😤",
+    "Top {n} lances da rodada 🔥", "{n} lances do eFootball que você precisa ver ⚽",
+    "Melhores momentos da semana no eFootball 🔥", "Só lance bom: {n} jogadas 😤",
+    "{n} lances da {div} 🔥",
 ]
 PERGUNTAS = [  # comentario puxa alcance: sempre termina com uma pergunta
     "Qual nota você dá? 0 a 10 👇", "Você faria diferente? 👇", "Foi talento ou sorte? 👇",
@@ -78,14 +81,21 @@ def sortear(rnd: random.Random, opcoes: list[str], evitar) -> str:
     return min(opcoes, key=lambda o: max(i for i, e in enumerate(evitar) if e == o))
 
 
+def opcoes(lista: list[str], n: int, div: str) -> list[str]:
+    div_txt = f"{div}ª Divisão" if div else ""
+    return [t.format(n=n, div=div_txt) for t in lista if div or "{div}" not in t]
+
+
 def gerar_textos(semente: str, tipo: str, gol: bool, n: int, usuario: str,
-                 evitar: list[str] = ()) -> dict:
-    """evitar: titulos e perguntas dos posts recentes, para o perfil nao ficar repetitivo."""
+                 evitar: list[str] = (), div: str = "") -> dict:
+    """evitar: titulos e perguntas dos posts recentes, para o perfil nao ficar repetitivo.
+    div: divisao da partida ("1", "2" ou "3"), quando conhecida."""
     rnd = random.Random(semente)
     if tipo == "compilacao":
-        titulo = sortear(rnd, [t.format(n=n) for t in TITULOS_COMP], evitar)
+        titulo = sortear(rnd, opcoes(TITULOS_COMP, n, div), evitar)
     else:
-        titulo = sortear(rnd, TITULOS_GOL if gol else TITULOS_LANCE, evitar)
+        titulo = sortear(rnd, opcoes(TITULOS_GOL if gol else TITULOS_LANCE, n, div), evitar)
+    partida = f" Partida da {div}ª Divisão." if div else ""
     pergunta = sortear(rnd, PERGUNTAS, evitar)
     yt_titulo = f"{titulo} #eFootball #shorts"[:100]
     return {
@@ -94,10 +104,10 @@ def gerar_textos(semente: str, tipo: str, gol: bool, n: int, usuario: str,
         "youtube_titulo": yt_titulo,
         "youtube_descricao": (
             f"{titulo}\n\n{pergunta}\n\n"
-            f"Gameplay de 1ª Divisão no eFootball, direto do PS5. Tem live toda semana aqui no canal.\n"
+            f"Gols e lances do eFootball, direto do PS5.{partida} Tem live toda semana aqui no canal.\n"
             f"🔔 Se inscreve pra não perder os próximos lances.\n\n{TAGS['youtube']}"),
         "tiktok": f"{titulo} {pergunta}\n{TAGS['tiktok']}",
-        "instagram": (f"{titulo}\n\n{pergunta}\n\nSegue @{usuario} pra mais lances da 1ª Divisão ⚽\n.\n"
+        "instagram": (f"{titulo}\n\n{pergunta}\n\nSegue @{usuario} pra mais lances do eFootball ⚽\n.\n"
                       f"{TAGS['instagram']}"),
         "kwai": f"{titulo} {pergunta}\n{TAGS['kwai']}",
     }
@@ -187,6 +197,7 @@ def novos_cortes(pasta_cortes: Path, conhecidos: set[str]) -> list[dict]:
                 pont = 0.0
             itens.append({"video": v, "rel": rel, "tipo": "compilacao" if comp else "corte",
                           "gol": linha.get("provavel_gol") == "sim", "pontuacao": pont,
+                          "div": (linha.get("divisao") or next(iter(info.values()), {}).get("divisao") or "").strip(),
                           "n": n_cortes})
     # melhores lances primeiro; compilacoes por ultimo
     itens.sort(key=lambda x: (x["tipo"] == "compilacao", -x["pontuacao"]))
@@ -218,7 +229,7 @@ def atualizar(pasta_cortes: Path, arq_fila: Path | None = None, horarios: str = 
             redes = "youtube, tiktok, instagram, kwai"
         recentes = fila[-6:]
         evitar = [l["titulo"] for l in recentes] + [l.get("pergunta", "") for l in recentes[-4:]]
-        t = gerar_textos(it["rel"], it["tipo"], it["gol"], it["n"], usuario, evitar)
+        t = gerar_textos(it["rel"], it["tipo"], it["gol"], it["n"], usuario, evitar, it["div"])
         txt = it["video"].with_suffix(".txt")
         escrever_txt(txt, t, redes, quando.strftime("%d/%m %H:%M"), dur)
         fila.append({"id": prox_id, "data": quando.strftime("%Y-%m-%d"), "hora": quando.strftime("%H:%M"),

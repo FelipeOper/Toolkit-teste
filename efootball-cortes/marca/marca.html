@@ -3,154 +3,229 @@
 <head>
 <meta charset="utf-8">
 <title>FH_CWB - identidade visual</title>
-<!-- Fonte da identidade visual do canal FH_CWB. Renderizado em PNG por render.py
-     (cada peça é um elemento com id: #avatar, #banner, #overlay). -->
+<!-- Fonte da identidade visual do canal FH_CWB. Renderizado em PNG por render.js.
+     Pecas (cada uma e um elemento com id): #v1..#v4 (variacoes do escudo), #comparar,
+     #banner, #overlay. Parametros na URL: ?div=1|2|3 (emblema da divisao na moldura). -->
 <style>
-  :root {
-    --verde: #2bff88;
-    --verde-escuro: #0fbf5f;
-    --fundo: #070d1a;
-    --fundo2: #0d1a33;
-    --branco: #f4f7fb;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { background: #333; font-family: "Inter Display", "Inter", sans-serif; }
-  .peca { position: relative; overflow: hidden; margin: 0 0 40px; }
-  .italico { display: inline-block; transform: skewX(-10deg); }
+  :root { --verde:#2bff88; --verde2:#0fbf5f; --fundo:#070d1a; --fundo2:#0d1a33; --branco:#f4f7fb; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#333; font-family:"Inter Display","Inter",sans-serif; }
+  .peca { position:relative; overflow:hidden; margin:0 0 40px; }
+  .av { width:1080px; height:1080px; }
+  .av svg { display:block; }
+  .italico { display:inline-block; transform:skewX(-10deg); }
 
-  /* ---------------- AVATAR 1080x1080 ---------------- */
-  #avatar {
-    width: 1080px; height: 1080px;
-    background: radial-gradient(circle at 50% 42%, #16305e 0%, var(--fundo2) 38%, var(--fundo) 72%);
-  }
-  #avatar .linhas { position: absolute; inset: 0; }
-  #avatar .escudo { position: absolute; left: 140px; top: 120px; width: 800px; height: 840px; }
-  #avatar .fh {
-    position: absolute; left: 0; right: 0; top: 330px; text-align: center;
-    font-weight: 900; font-size: 360px; letter-spacing: -14px; line-height: 1;
-    color: var(--branco);
-    text-shadow: 0 0 40px rgba(43,255,136,.35), 10px 10px 0 var(--verde-escuro);
-  }
-  #avatar .cwb {
-    position: absolute; left: 0; right: 0; top: 730px; text-align: center;
-    font-weight: 800; font-size: 96px; letter-spacing: 34px; padding-left: 34px;
-    color: var(--verde);
-  }
+  /* comparacao das variacoes, recortadas em circulo como nas redes */
+  #comparar { width:1800px; padding:50px; background:#0b1222; display:grid;
+    grid-template-columns:repeat(4,1fr); gap:40px; color:var(--branco); }
+  #comparar figure { text-align:center; }
+  #comparar img { width:360px; height:360px; border-radius:50%; margin:0 auto; display:block; }
+  #comparar b { display:block; margin-top:18px; font-size:34px; font-weight:900; }
+  #comparar span { font-size:22px; color:#a9b7cf; }
 
-  /* ---------------- BANNER YOUTUBE 2560x1440 ---------------- */
-  #banner {
-    width: 2560px; height: 1440px;
-    background:
-      radial-gradient(ellipse 60% 45% at 50% 50%, rgba(43,255,136,.13), transparent 70%),
-      linear-gradient(180deg, #0a1428 0%, var(--fundo) 55%, #04080f 100%);
-  }
-  #banner svg.campo { position: absolute; inset: 0; }
-  #banner .seguro {               /* area que aparece em TODOS os aparelhos: 1546x423 */
-    position: absolute; left: 507px; top: 508px; width: 1546px; height: 423px;
-    display: flex; align-items: center; gap: 56px;
-  }
-  #banner .seguro img { width: 380px; height: 380px; border-radius: 50%;
-    box-shadow: 0 0 0 6px var(--verde), 0 0 60px rgba(43,255,136,.45); }
-  #banner .nome { font-weight: 900; font-size: 190px; line-height: .9; color: var(--branco);
-    letter-spacing: -6px; text-shadow: 8px 8px 0 var(--verde-escuro); }
-  #banner .nome .u { color: var(--verde); text-shadow: none; }
-  #banner .tag { margin-top: 26px; font-weight: 700; font-size: 50px; color: #b9c6dd; letter-spacing: 1px; }
-  #banner .tag b { color: var(--verde); }
-  #banner .faixa { margin-top: 22px; display: inline-block; background: var(--verde); color: var(--fundo);
-    font-weight: 900; font-size: 40px; padding: 10px 26px; letter-spacing: 3px; }
+  /* banner YouTube 2560x1440; area segura central 1546x423 */
+  #banner { width:2560px; height:1440px;
+    background:radial-gradient(ellipse 60% 45% at 50% 50%, rgba(43,255,136,.13), transparent 70%),
+               linear-gradient(180deg,#0a1428 0%,var(--fundo) 55%,#04080f 100%); }
+  #banner svg.campo { position:absolute; inset:0; }
+  #banner .seguro { position:absolute; left:507px; top:508px; width:1546px; height:423px;
+    display:flex; align-items:center; gap:52px; }
+  #banner .seguro > img { width:400px; height:400px; border-radius:50%;
+    box-shadow:0 0 0 6px var(--verde), 0 0 60px rgba(43,255,136,.45); flex:none; }
+  #banner .nome { font-weight:900; font-size:168px; line-height:.9; color:var(--branco);
+    letter-spacing:-5px; text-shadow:8px 8px 0 var(--verde2); }
+  #banner .u { color:var(--verde); text-shadow:none; }
+  #banner .tag { margin-top:22px; font-weight:700; font-size:46px; color:#b9c6dd; }
+  #banner .tag b { color:var(--verde); }
+  #banner .linha { margin-top:24px; display:flex; align-items:center; gap:16px; }
+  #banner .faixa { margin-left:18px; background:var(--verde); color:var(--fundo); font-weight:900;
+    font-size:36px; padding:12px 24px; letter-spacing:2px; }
 
-  /* ---------------- MOLDURA DOS CORTES 1080x1920 (centro transparente) ---------------- */
-  #overlay { width: 1080px; height: 1920px; background: transparent; }
-  #overlay .topo { position: absolute; top: 210px; left: 0; right: 0; display: flex;
-    justify-content: center; align-items: center; gap: 22px; }
-  #overlay .topo img { width: 120px; height: 120px; border-radius: 50%;
-    box-shadow: 0 0 0 5px var(--verde), 0 6px 24px rgba(0,0,0,.6); }
-  #overlay .topo .t { font-weight: 900; font-size: 84px; color: var(--branco); letter-spacing: -2px;
-    text-shadow: 5px 5px 0 var(--verde-escuro), 0 4px 30px rgba(0,0,0,.8); }
-  #overlay .topo .t .u { color: var(--verde); }
-  #overlay .base { position: absolute; bottom: 430px; left: 0; right: 0; text-align: center; }
-  #overlay .base .chip { display: inline-block; background: rgba(7,13,26,.82); border: 4px solid var(--verde);
-    color: var(--branco); font-weight: 800; font-size: 46px; padding: 14px 34px; border-radius: 60px; }
-  #overlay .base .chip b { color: var(--verde); }
+  /* moldura dos cortes 1080x1920, centro transparente */
+  #overlay { width:1080px; height:1920px; background:transparent; }
+  #overlay .topo { position:absolute; top:210px; left:0; right:0; display:flex;
+    justify-content:center; align-items:center; gap:20px; }
+  #overlay .topo img { width:120px; height:120px; border-radius:50%;
+    box-shadow:0 0 0 5px var(--verde), 0 6px 24px rgba(0,0,0,.6); }
+  #overlay .topo .t { font-weight:900; font-size:84px; color:var(--branco); letter-spacing:-2px;
+    text-shadow:5px 5px 0 var(--verde2), 0 4px 30px rgba(0,0,0,.8); }
+  #overlay .topo .u { color:var(--verde); }
+  #overlay .base { position:absolute; bottom:430px; left:0; right:0; text-align:center; }
+  #overlay .chip { display:inline-flex; align-items:center; gap:14px; background:rgba(7,13,26,.85);
+    border:4px solid var(--verde); color:var(--branco); font-weight:800; font-size:44px;
+    padding:12px 32px; border-radius:60px; }
+  #overlay .chip b { color:var(--verde); }
 </style>
 </head>
 <body>
 
-<!-- Araucaria estilizada (pinheiro-do-parana, simbolo de Curitiba), reutilizada -->
-<svg width="0" height="0" style="position:absolute">
-  <defs>
-    <symbol id="araucaria" viewBox="0 0 200 220">
-      <!-- copa em taca com topo achatado e tufos, como o pinheiro-do-parana -->
-      <rect x="94" y="96" width="12" height="124" rx="3" stroke="none"/>
-      <path stroke="none" d="M4 46 C 12 30 30 30 40 34 C 50 22 70 22 80 28 C 90 18 110 18 120 28
-        C 130 22 150 22 160 34 C 170 30 188 30 196 46 C 168 54 138 70 110 104 L 100 110 L 90 104
-        C 62 70 32 54 4 46 Z"/>
-      <path stroke="none" opacity=".55" d="M34 62 C 60 66 82 78 100 100 C 118 78 140 66 166 62
-        C 150 74 126 86 104 112 L 96 112 C 74 86 50 74 34 62 Z"/>
-    </symbol>
-  </defs>
-</svg>
+<div id="v1" class="peca av"></div>
+<div id="v2" class="peca av"></div>
+<div id="v3" class="peca av"></div>
+<div id="v4" class="peca av"></div>
 
-<!-- ===================== AVATAR ===================== -->
-<div id="avatar" class="peca">
-  <svg class="linhas" viewBox="0 0 1080 1080">
-    <g fill="none" stroke="rgba(43,255,136,.07)" stroke-width="4">
-      <circle cx="540" cy="540" r="330"/>
-      <line x1="0" y1="540" x2="1080" y2="540"/>
-      <rect x="290" y="-10" width="500" height="200"/>
-      <rect x="290" y="890" width="500" height="200"/>
-    </g>
-  </svg>
-  <svg class="escudo" viewBox="0 0 800 840">
-    <defs>
-      <linearGradient id="borda" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#2bff88"/><stop offset="1" stop-color="#0fbf5f"/>
-      </linearGradient>
-    </defs>
-    <path d="M400 20 L760 130 L740 520 C 720 680 560 780 400 822 C 240 780 80 680 60 520 L40 130 Z"
-          fill="rgba(13,26,51,.75)" stroke="url(#borda)" stroke-width="22" stroke-linejoin="round"/>
-    <path d="M400 62 L722 160 L704 512 C 686 652 548 742 400 780 C 252 742 114 652 96 512 L78 160 Z"
-          fill="none" stroke="rgba(43,255,136,.25)" stroke-width="5" stroke-linejoin="round"/>
-    <use href="#araucaria" x="290" y="66" width="220" height="242" fill="#2bff88" stroke="#2bff88"/>
-  </svg>
-  <div class="fh"><span class="italico">FH</span></div>
-  <div class="cwb">CWB</div>
+<div id="comparar" class="peca">
+  <figure><img src="avatar_v1.png" alt=""><b>1 · Escudo clássico</b><span>araucária grande sobre o FH</span></figure>
+  <figure><img src="avatar_v2.png" alt=""><b>2 · Selo redondo</b><span>escrita em volta, araucária no centro</span></figure>
+  <figure><img src="avatar_v3.png" alt=""><b>3 · Pôr do sol na bola</b><span>araucária na frente da bola</span></figure>
+  <figure><img src="avatar_v4.png" alt=""><b>4 · Escudo moderno</b><span>faixa verde com o FH</span></figure>
 </div>
 
-<!-- ===================== BANNER YOUTUBE ===================== -->
 <div id="banner" class="peca">
   <svg class="campo" viewBox="0 0 2560 1440">
     <g fill="none" stroke="rgba(43,255,136,.08)" stroke-width="6">
-      <line x1="1280" y1="0" x2="1280" y2="1440"/>
-      <circle cx="1280" cy="720" r="360"/>
-      <rect x="-10" y="380" width="420" height="680"/>
-      <rect x="2150" y="380" width="420" height="680"/>
-      <rect x="-10" y="560" width="160" height="320"/>
-      <rect x="2410" y="560" width="160" height="320"/>
+      <line x1="1280" y1="0" x2="1280" y2="1440"/><circle cx="1280" cy="720" r="360"/>
+      <rect x="-10" y="380" width="420" height="680"/><rect x="2150" y="380" width="420" height="680"/>
+      <rect x="-10" y="560" width="160" height="320"/><rect x="2410" y="560" width="160" height="320"/>
     </g>
-    <!-- horizonte de araucarias -->
-    <g fill="rgba(43,255,136,.10)" stroke="rgba(43,255,136,.10)">
-      <use href="#araucaria" x="40"   y="1110" width="300" height="330"/>
-      <use href="#araucaria" x="300"  y="1190" width="220" height="250"/>
-      <use href="#araucaria" x="2060" y="1150" width="260" height="290"/>
-      <use href="#araucaria" x="2290" y="1080" width="320" height="360"/>
-    </g>
+    <g id="horizonte"></g>
   </svg>
   <div class="seguro">
     <img src="avatar.png" alt="">
     <div>
       <div class="nome"><span class="italico">FH<span class="u">_</span>CWB</span></div>
-      <div class="tag"><b>eFootball</b> · jogador de 1ª Divisão · Curitiba</div>
-      <div class="faixa">GOLS · LANCES · LIVES TODA SEMANA</div>
+      <div class="tag">Gols e lances do <b>eFootball</b> · direto de Curitiba</div>
+      <div class="linha" id="divs-banner"></div>
     </div>
   </div>
 </div>
 
-<!-- ===================== MOLDURA DOS CORTES ===================== -->
 <div id="overlay" class="peca">
-  <div class="topo"><img src="avatar.png" alt=""><div class="t"><span class="italico">FH<span class="u">_</span>CWB</span></div></div>
-  <div class="base"><div class="chip">Segue pra mais lances da <b>1ª Divisão</b></div></div>
+  <div class="topo"><img src="avatar.png" alt=""><div class="t"><span class="italico">FH<span class="u">_</span>CWB</span></div><span id="ov-div"></span></div>
+  <div class="base"><div class="chip" id="ov-chip">Segue pra mais lances do <b>eFootball</b></div></div>
 </div>
 
+<script>
+const VERDE = '#2bff88', VERDE2 = '#0fbf5f', FUNDO = '#070d1a', FUNDO2 = '#0d1a33', BRANCO = '#f4f7fb';
+
+/* ---------- Araucaria (pinheiro-do-parana) ----------
+   Caixa 400x440, base do tronco em y=440. Galhos em verticilos que saem do tronco quase na
+   horizontal e sobem nas pontas; cada ponta termina num tufo em forma de taca. As pontas de
+   fora ficam mais altas que as de dentro: a copa forma a "taca" tipica da araucaria. */
+let _mascara = 0;
+function tufo(x, y, r, cor) {
+  // tufo com franja irregular de agulhas para cima (mais altas nas bordas, como a ponta do galho)
+  let sem = Math.round(x * 7 + y * 13) || 1;
+  const rnd = () => (sem = sem * 16807 % 2147483647) / 2147483647;
+  const pts = [], n = 15;
+  for (let k = 0; k <= n; k++) {
+    const t = k / n, borda = Math.abs(t - .5) * 2, ponta = k % 2 === 0;
+    const h = ponta ? r * (.3 + .3 * borda + .25 * rnd()) : r * (.1 + .15 * borda);
+    pts.push(`${(x - r + 2 * r * t + (ponta ? (t - .5) * r * .25 : 0)).toFixed(1)} ${(y - h).toFixed(1)}`);
+  }
+  return `<path fill="${cor}" d="M${x - r} ${y} L${pts.join(' L')} L${x + r} ${y}
+    Q${x + r} ${y + r * .7} ${x} ${y + r * .75} Q${x - r} ${y + r * .7} ${x - r} ${y}Z"/>`;
+}
+function araucaria(cor, opt = {}) {
+  // Copa = massa em taca (topo concavo, pontas de fora mais altas) sobre um tronco longo e liso.
+  // Frestas finas (mascara) mostram as camadas de galhos sem virar "arcos soltos".
+  const base = opt.base ?? 440, id = 'arq' + (++_mascara);
+  const topo = x => 112 - 32 * ((x - 200) / 180) ** 2;   // curva concava do topo da copa
+  let copa = `<path d="M20 ${topo(20)} Q110 ${topo(110) + 2} 200 112 Q290 ${topo(290) + 2} 380 ${topo(380)}
+    Q352 196 200 226 Q48 196 20 ${topo(20)}Z"/>`;
+  [24, 76, 130, 200, 270, 324, 376].forEach((x, k) => {
+    const r = [40, 38, 36, 38, 36, 38, 40][k];
+    copa += tufo(x, topo(x) + 4, r, '#fff');
+  });
+  for (let k = 0; k <= 8; k++) {  // calombos de folhagem na parte de baixo da taca
+    const t = k / 8, x = 34 + 332 * t, y = 120 + 98 * Math.sin(Math.PI * t) ** .9;
+    copa += `<circle cx="${x}" cy="${y}" r="${15 + 5 * Math.sin(Math.PI * t)}"/>`;
+  }
+  const frestas = `<g fill="none" stroke="#000" stroke-linecap="round">
+    <path stroke-width="8" stroke-dasharray="64 16 90 14" d="M58 118 Q112 182 196 198 M204 198 Q288 182 342 118"/>
+    <path stroke-width="7" stroke-dasharray="48 14 70 12" d="M104 124 Q146 160 196 168 M204 168 Q254 160 296 124"/>
+    <path stroke-width="6" stroke-dasharray="30 10" d="M150 128 Q174 142 196 144 M204 144 Q226 142 250 128"/></g>`;
+  return `<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="440" height="480">
+      <g fill="#fff">${copa}</g>${frestas}</mask></defs>
+    <path fill="${cor}" d="M186 ${base} L193 170 Q200 150 207 170 L214 ${base} Z"/>
+    <rect x="-20" y="-20" width="440" height="270" fill="${cor}" mask="url(#${id})"/>`;
+}
+const arv = (x, y, larg, cor, opt) => `<g transform="translate(${x} ${y}) scale(${larg / 400})">${araucaria(cor, opt)}</g>`;
+
+/* ---------- Emblemas de divisao (desenho proprio, nao e o emblema do jogo) ---------- */
+const METAIS = { 1: ['#ffe9a3', '#d4a52a', '#8a6410'], 2: ['#f4f7fc', '#aab6c8', '#5d6a80'], 3: ['#ffc896', '#c77a3e', '#7a4318'] };
+function emblema(n, alt = 100) {
+  const [c1, c2, c3] = METAIS[n], g = `m${n}${alt}`;
+  return `<svg width="${alt * .86}" height="${alt}" viewBox="0 0 86 100" style="flex:none;display:block">
+    <defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset=".55" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></linearGradient></defs>
+    <path d="M43 3 L82 15 L80 52 C78 74 62 88 43 97 C24 88 8 74 6 52 L4 15 Z" fill="url(#${g})" stroke="${c3}" stroke-width="3"/>
+    <path d="M43 11 L74 21 L72 52 C70 69 58 80 43 88 C28 80 16 69 14 52 L12 21 Z" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
+    <text x="45" y="62" text-anchor="middle" font-family="Inter Display,Inter" font-weight="900" font-style="italic" font-size="46" fill="${FUNDO}">${n}</text>
+    <text x="43" y="80" text-anchor="middle" font-family="Inter Display,Inter" font-weight="800" font-size="12" letter-spacing="2" fill="${FUNDO}">DIV</text>
+  </svg>`;
+}
+
+/* ---------- Variacoes do escudo (1080x1080) ---------- */
+const texto = (x, y, tam, conteudo, extra = '') => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Inter Display,Inter" font-weight="900" font-size="${tam}" ${extra}>${conteudo}</text>`;
+const fundoRadial = id => `<defs><radialGradient id="${id}" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#16305e"/><stop offset=".5" stop-color="${FUNDO2}"/><stop offset="1" stop-color="${FUNDO}"/></radialGradient>
+  <linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${VERDE}"/><stop offset="1" stop-color="${VERDE2}"/></linearGradient></defs>
+  <rect width="1080" height="1080" fill="url(#${id})"/>`;
+
+const VARIACOES = {
+  // 1: escudo classico, araucaria grande ocupando a metade de cima, tronco descendo atras do FH
+  v1: () => `${fundoRadial('g1')}
+    <path d="M540 60 L930 170 L912 560 C 892 760 720 900 540 1010 C 360 900 188 760 168 560 L150 170 Z" fill="rgba(13,26,51,.8)" stroke="url(#g1b)" stroke-width="24" stroke-linejoin="round"/>
+    ${arv(290, 140, 500, VERDE)}
+    <g transform="translate(540 820) skewX(-10)"><text x="0" y="0" text-anchor="middle" font-family="Inter Display,Inter" font-weight="900" font-size="250" letter-spacing="-10" fill="${VERDE2}" transform="translate(9 9)">FH</text>
+      <text x="0" y="0" text-anchor="middle" font-family="Inter Display,Inter" font-weight="900" font-size="250" letter-spacing="-10" fill="${BRANCO}">FH</text></g>
+    ${texto(540, 930, 70, 'CWB', `fill="${VERDE}" letter-spacing="26"`)}`,
+
+  // 2: selo redondo, escrita em volta, araucaria no centro e FH embaixo
+  v2: () => `${fundoRadial('g2')}
+    <circle cx="540" cy="540" r="500" fill="${FUNDO}" stroke="url(#g2b)" stroke-width="26"/>
+    <circle cx="540" cy="540" r="372" fill="url(#g2)" stroke="${VERDE}" stroke-opacity=".5" stroke-width="5"/>
+    <defs><path id="arcoTopo" d="M 105 540 A 435 435 0 0 1 975 540"/><path id="arcoBase" d="M 132 560 A 408 408 0 0 0 948 560"/></defs>
+    <text font-family="Inter Display,Inter" font-weight="900" font-size="74" fill="${BRANCO}" letter-spacing="10"><textPath href="#arcoTopo" startOffset="50%" text-anchor="middle">FH_CWB · EFOOTBALL</textPath></text>
+    <text font-family="Inter Display,Inter" font-weight="800" font-size="60" fill="${VERDE}" letter-spacing="16" dy="50"><textPath href="#arcoBase" startOffset="50%" text-anchor="middle">CURITIBA</textPath></text>
+    <circle cx="110" cy="560" r="12" fill="${VERDE}"/><circle cx="970" cy="560" r="12" fill="${VERDE}"/>
+    ${arv(275, 200, 530, VERDE, { base: 440 })}
+    <g transform="translate(540 830) skewX(-10)"><text text-anchor="middle" font-family="Inter Display,Inter" font-weight="900" font-size="170" letter-spacing="-6" fill="${VERDE2}" transform="translate(7 7)">FH</text>
+      <text text-anchor="middle" font-family="Inter Display,Inter" font-weight="900" font-size="170" letter-spacing="-6" fill="${BRANCO}">FH</text></g>`,
+
+  // 3: araucaria escura na frente de uma bola verde brilhando, como um por do sol
+  v3: () => {
+    let gomos = '';
+    for (let k = 0; k < 5; k++) {
+      const a = (k * 72 - 90) * Math.PI / 180, b = ((k + .5) * 72 - 90) * Math.PI / 180;
+      gomos += `<path d="M${540 + 92 * Math.cos(a)} ${430 + 92 * Math.sin(a)} L${540 + 240 * Math.cos(a)} ${430 + 240 * Math.sin(a)} M${540 + 240 * Math.cos(a)} ${430 + 240 * Math.sin(a)} L${540 + 330 * Math.cos(b)} ${430 + 330 * Math.sin(b)}"/>`;
+    }
+    const pent = [...Array(5)].map((_, k) => { const a = (k * 72 - 90) * Math.PI / 180; return `${540 + 92 * Math.cos(a)},${430 + 92 * Math.sin(a)}`; }).join(' ');
+    return `${fundoRadial('g3')}
+    <defs><radialGradient id="bola" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#9dffc6"/><stop offset=".5" stop-color="${VERDE}"/><stop offset="1" stop-color="${VERDE2}"/></radialGradient></defs>
+    <circle cx="540" cy="430" r="380" fill="${VERDE}" opacity=".12"/>
+    <circle cx="540" cy="430" r="330" fill="url(#bola)"/>
+    <g fill="none" stroke="${FUNDO2}" stroke-opacity=".35" stroke-width="10" stroke-linejoin="round"><polygon points="${pent}" fill="${FUNDO2}" fill-opacity=".25"/>${gomos}</g>
+    <rect x="0" y="790" width="1080" height="290" fill="${FUNDO}"/>
+    <g stroke="${VERDE}" stroke-opacity=".18" stroke-width="5"><line x1="0" y1="800" x2="1080" y2="800"/><line x1="0" y1="870" x2="1080" y2="870" stroke-opacity=".08"/></g>
+    ${arv(250, 300, 580, FUNDO, { base: 440 })}
+    <g transform="translate(540 1000) skewX(-10)"><text text-anchor="middle" font-family="Inter Display,Inter" font-weight="900" font-size="150" letter-spacing="-4" fill="${BRANCO}">FH<tspan fill="${VERDE}">_</tspan>CWB</text></g>`;
+  },
+
+  // 4: escudo moderno com ombros retos, araucaria em cima e faixa verde com o FH
+  v4: () => `${fundoRadial('g4')}
+    <path d="M150 130 L420 130 L540 70 L660 130 L930 130 L930 560 C 930 780 760 910 540 1010 C 320 910 150 780 150 560 Z" fill="rgba(13,26,51,.85)" stroke="url(#g4b)" stroke-width="22" stroke-linejoin="round"/>
+    ${arv(310, 150, 460, VERDE)}
+    <path d="M150 640 L930 640 L930 790 L150 790 Z" fill="${VERDE}"/>
+    <g transform="translate(540 776) skewX(-10)">${texto(0, 0, 200, 'FH', `fill="${FUNDO}" letter-spacing="-8"`)}</g>
+    ${texto(540, 905, 66, 'CWB', `fill="${BRANCO}" letter-spacing="24"`)}`,
+};
+for (const [id, fn] of Object.entries(VARIACOES)) {
+  document.getElementById(id).innerHTML = `<svg width="1080" height="1080" viewBox="0 0 1080 1080">${fn()}</svg>`;
+}
+
+/* ---------- Banner: horizonte de araucarias e emblemas das divisoes ---------- */
+document.getElementById('horizonte').innerHTML =
+  [[30, 1040, 380], [330, 1150, 270], [1900, 1110, 300], [2160, 1010, 420]]
+    .map(([x, y, l]) => arv(x, y, l, 'rgba(43,255,136,.11)')).join('');
+document.getElementById('divs-banner').innerHTML = [1, 2, 3].map(n => emblema(n, 96)).join('') +
+  '<span class="faixa">GOLS · LANCES · LIVES</span>';
+
+/* ---------- Moldura: emblema da divisao da partida (?div=1|2|3) ---------- */
+const div = new URLSearchParams(location.search).get('div');
+if (METAIS[div]) {
+  document.getElementById('ov-div').innerHTML = emblema(+div, 120);
+  document.getElementById('ov-chip').innerHTML = `Lance da <b>${div}ª Divisão</b> · segue pra mais`;
+}
+</script>
 </body>
 </html>

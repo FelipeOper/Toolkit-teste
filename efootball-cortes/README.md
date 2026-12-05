@@ -114,9 +114,14 @@ python cortes.py live.mp4 --marcas 12:30,47:05,1:15:20
 
 ## Canal FH_CWB: identidade, textos e agenda
 
-- **`marca/`**: foto de perfil (`avatar.png`, 1080×1080), capa do YouTube (`capa_youtube.png`,
-  2560×1440) e moldura dos cortes verticais (`moldura_vertical.png`). Para mudar o visual, edite
-  `marca/marca.html` e rode `node marca/render.js`.
+- **`marca/`**: 4 versões do escudo com a araucária (`avatar_v1.png` a `avatar_v4.png`; comparação em
+  `variacoes_escudo.png`), foto de perfil escolhida (`avatar.png`), capa do YouTube (`capa_youtube.png`,
+  2560×1440) com os emblemas da 1ª, 2ª e 3ª Divisão, e molduras dos cortes verticais (`moldura_vertical.png`
+  e `moldura_div1.png` a `moldura_div3.png`). Para trocar o escudo: `node marca/render.js v1` (ou v2, v3, v4).
+  Para mudar o desenho, edite `marca/marca.html`. Os emblemas de divisão são desenho próprio, não os
+  emblemas do jogo, que são marca da Konami.
+- **Divisão da partida**: `--divisao 2` coloca o emblema da 2ª Divisão no corte, e os títulos e descrições
+  citam a divisão. Pelo coletor: `python coletar.py pendrive --cortar --opcoes "--divisao 2"`.
 - **Moldura**: entra sozinha em todo corte vertical (logo no topo e chamada para seguir logo abaixo
   do jogo). Para tirar, use `--sem-moldura`. Para usar outra, use `--moldura arquivo.png`.
 - **Fila de postagem** (`postagem.py`): todo corte vertical novo ganha um `.txt` ao lado com título,

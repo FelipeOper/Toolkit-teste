@@ -106,7 +106,7 @@ a{color:var(--verde)}
       </div>
     </div>
     <p class="achado">As regras do YouTube ficam mais duras em <b>1º de fevereiro de 2027</b>. Para um canal novo, a meta vai ser <b>1.000 inscritos</b> e mais <b>8.000 horas de exibição</b> ou <b>20 milhões de views em Shorts</b>. As suas lives no PS5 são o caminho mais curto para as horas. Os cortes trazem os inscritos.</p>
-    <div class="capa"><img src="capa.jpg" alt="Capa do YouTube FH_CWB com o escudo, o nome e a faixa Gols, lances, lives toda semana"></div>
+    <div class="capa"><img src="capa.jpg" alt="Capa do YouTube FH_CWB com o escudo, o nome, os emblemas da 1ª, 2ª e 3ª Divisão e a faixa Gols, lances, lives"></div>
   </div>
 </header>
 
@@ -157,11 +157,16 @@ a{color:var(--verde)}
 <section class="band alt" id="identidade">
   <div class="in">
     <h2>Identidade visual</h2>
-    <p>Verde neon sobre azul-noite, letra grossa inclinada e a araucária de Curitiba no escudo. Não usa as cores de nenhum clube. Os arquivos em tamanho real estão na pasta <code>efootball-cortes/marca</code> do projeto: para salvar daqui pelo celular, segure o dedo na imagem.</p>
+    <p>Verde neon sobre azul-noite, letra grossa inclinada e a araucária de Curitiba como figura principal. Não usa as cores de nenhum clube. Os arquivos em tamanho real estão na pasta <code>efootball-cortes/marca</code> do projeto: para salvar daqui pelo celular, segure o dedo na imagem.</p>
+    <h3 style="margin-top:22px">Escolha o escudo</h3>
+    <p>As quatro versões, recortadas em círculo como aparecem nas redes. A capa e a moldura abaixo usam a 2 até você escolher.</p>
+    <img class="capa" src="variacoes.jpg" alt="Quatro versões do escudo: 1 escudo clássico, 2 selo redondo, 3 araucária na frente da bola, 4 escudo moderno com faixa verde">
+    <h3 style="margin-top:28px">Emblemas das divisões</h3>
+    <p>Ouro, prata e bronze para a 1ª, a 2ª e a 3ª Divisão. São desenho próprio do canal, não os emblemas do jogo (que são marca da Konami). Na capa aparecem os três; em cada corte, só o da divisão da partida (opção <code>--divisao</code>).</p>
     <div class="kit">
       <figure><img src="capa.jpg" alt="Capa do YouTube"><figcaption><b>Capa do YouTube</b> · 2560×1440 (<code>capa_youtube.png</code>). O nome e o escudo ficam na faixa central que aparece em TV, PC e celular.</figcaption></figure>
       <figure><img class="av" src="avatar.png" alt="Foto de perfil"><figcaption><b>Foto de perfil</b> · 1080×1080 (<code>avatar.png</code>). A mesma em todas as redes, para as pessoas reconhecerem o canal.</figcaption></figure>
-      <figure><img class="mo" src="moldura.jpg" alt="Moldura dos cortes verticais com o nome no topo e a chamada para seguir"><figcaption><b>Moldura dos cortes</b> (<code>moldura_vertical.png</code>). Já entra sozinha em todo corte vertical.</figcaption></figure>
+      <figure><img class="mo" src="moldura.jpg" alt="Moldura dos cortes verticais com o nome no topo e a chamada para seguir"><figcaption><b>Moldura dos cortes</b>, aqui com o emblema da 2ª Divisão (<code>moldura_div2.png</code>). Entra sozinha em todo corte vertical.</figcaption></figure>
     </div>
   </div>
 </section>
@@ -212,7 +217,8 @@ a{color:var(--verde)}
     <ol class="lista">
       <li>Criar as contas com o usuário <b>FH_CWB</b>: YouTube, TikTok, Instagram e Kwai. Colocar foto, capa e textos desta página.</li>
       <li>No PS5, ligar a transmissão para o YouTube e marcar as lives como públicas.</li>
-      <li>Escolher como publicar a agenda: pelo Kiiru (envia e agenda sozinho nas redes conectadas) ou pelos agendadores grátis de cada rede, copiando o texto de cada <code>.txt</code>.</li>
+      <li>Escolher o escudo (1, 2, 3 ou 4) na seção Identidade.</li>
+      <li>Publicar a agenda pelos agendadores grátis de cada rede, copiando o texto de cada <code>.txt</code>: YouTube Studio (Agendar), TikTok Studio no computador e Meta Business Suite (Instagram e Facebook). O próximo passo de automação é enviar e agendar os Shorts direto pela API oficial do YouTube, que é grátis.</li>
       <li>Depois de 2 semanas postando: análise de desempenho com os números reais (quais lances, horários e títulos trazem mais views e inscritos).</li>
     </ol>
   </div>
@@ -274,12 +280,12 @@ ids.forEach(i => $(i).addEventListener('input', tudo));
 regra(nova);
 
 const textos = [
-  ['YouTube · descrição do canal', 1000, 'Jogador de 1ª Divisão no eFootball, direto de Curitiba. ⚽\n\nAqui você encontra os melhores gols e lances das minhas partidas no PS5: Shorts todo dia e live toda semana.\n\nSe inscreve, ativa o sininho e comenta qual o seu time no eFootball. 👇'],
-  ['YouTube · palavras-chave', 500, 'efootball, efootball ps5, efootball 1ª divisão, gols efootball, lances efootball, efootball shorts, futebol ps5, live efootball, curitiba'],
-  ['TikTok · bio', 80, '⚽ eFootball · 1ª Divisão · CWB\nGols e lances todo dia 🔥 Live toda semana'],
-  ['Instagram · bio', 150, 'Jogador de 1ª Divisão no eFootball 🎮⚽\nGols e lances todo dia\nLive toda semana no YouTube 👇'],
-  ['Kwai · bio', 80, '⚽ eFootball 1ª Divisão | Curitiba\nGols e lances todo dia 🔥'],
-  ['Post fixado · primeiro vídeo', 300, 'Prazer, FH_CWB 👋 Jogo eFootball na 1ª Divisão e vou postar aqui todo gol e lance que valer a pena. Qual o seu time no jogo? 👇'],
+  ['YouTube · descrição do canal', 1000, 'Gols e lances do eFootball, da 1ª à 3ª Divisão, direto de Curitiba. ⚽\n\nShorts todo dia com os melhores momentos das partidas no PS5 e live toda semana.\n\nSe inscreve, ativa o sininho e comenta em que divisão você está. 👇'],
+  ['YouTube · palavras-chave', 500, 'efootball, efootball ps5, efootball divisão, gols efootball, lances efootball, efootball shorts, futebol ps5, live efootball, curitiba'],
+  ['TikTok · bio', 80, '⚽ eFootball · da 1ª à 3ª Divisão · CWB\nGols e lances todo dia 🔥'],
+  ['Instagram · bio', 150, 'Gols e lances do eFootball 🎮⚽\nDa 1ª à 3ª Divisão, todo dia\nLive toda semana no YouTube 👇'],
+  ['Kwai · bio', 80, '⚽ eFootball da 1ª à 3ª Divisão | CWB\nGols e lances todo dia 🔥'],
+  ['Post fixado · primeiro vídeo', 300, 'Prazer, FH_CWB 👋 Aqui é eFootball de verdade: gols e lances da 1ª à 3ª Divisão, todo dia. Em que divisão você está? 👇'],
 ];
 const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('lista-textos').innerHTML = textos.map(([t, lim, txt], i) => `<div class="texto painel"><div class="cab"><h3>${esc(t)}</h3><button class="copiar" type="button" data-i="${i}">Copiar</button></div><pre id="tx${i}">${esc(txt)}</pre><div class="limite">${[...txt].length} de ${lim} caracteres</div></div>`).join('');

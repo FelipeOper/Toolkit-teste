@@ -530,11 +530,11 @@ def processar(video: Path, args) -> None:
     with open(saida / "cortes.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, delimiter=";")
         w.writerow(["n", "lance", "corte_inicio", "corte_fim", "pontuacao",
-                    "trocas_camera", "provavel_gol", "meme", "arquivos"])
+                    "trocas_camera", "provavel_gol", "meme", "divisao", "arquivos"])
         for n, l in enumerate(escolhidos, 1):
             w.writerow([n, hms(l.inicio), hms(l.corte_ini), hms(l.corte_fim), l.pontuacao,
                         l.trocas_camera, "sim" if l.provavel_gol else "",
-                        l.meme.name if l.meme else "",
+                        l.meme.name if l.meme else "", args.divisao or "",
                         " | ".join(p.name for p in l.arquivos)])
     print(f"\n  pronto -> {saida}")
 
@@ -585,10 +585,17 @@ def main(argv=None) -> None:
     ap.add_argument("--moldura", default=str(MOLDURA_PADRAO) if MOLDURA_PADRAO.is_file() else None,
                     help="PNG 1080x1920 por cima do corte vertical (padrao: marca/moldura_vertical.png)")
     ap.add_argument("--sem-moldura", action="store_true", help="nao usa a moldura do canal")
+    ap.add_argument("--divisao", type=int, choices=[1, 2, 3],
+                    help="divisao da partida: poe o emblema no corte e cita a divisao nos titulos")
     ap.add_argument("--compilacao", action="store_true", help="tambem junta todos os cortes num video")
     ap.add_argument("--previa", action="store_true", help="so lista os lances, sem exportar")
     ap.add_argument("--crf", type=int, default=20, help="qualidade x264 (menor = melhor/maior)")
     args = ap.parse_args(argv)
+    if args.divisao and args.moldura == str(MOLDURA_PADRAO):
+        # moldura com o emblema da divisao da partida, se existir
+        mdiv = MOLDURA_PADRAO.with_name(f"moldura_div{args.divisao}.png")
+        if mdiv.is_file():
+            args.moldura = str(mdiv)
     if args.sem_moldura:
         args.moldura = None
     args.lista_memes = listar_memes(args.memes)
