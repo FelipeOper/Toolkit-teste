@@ -46,6 +46,8 @@ JANELA = 0.25  # segundos por medicao de volume
 MOLDURA_PADRAO = Path(__file__).resolve().parent / "marca" / "moldura_vertical.png"
 # nomes dos arquivos que o proprio script gera (nao reprocessar)
 GERADO_POR_MIM = re.compile(r"^(\d{2}_.+_(vertical|horizontal)|compilacao_(vertical|horizontal))\.mp4$")
+CSV_CAMPOS = ["n", "lance", "corte_inicio", "corte_fim", "pontuacao",
+              "trocas_camera", "provavel_gol", "meme", "divisao", "arquivos"]
 
 # Saida no console do Windows nao quebra com o "™" do nome dos arquivos do PS5
 for _s in (sys.stdout, sys.stderr):
@@ -145,6 +147,7 @@ class Lance:
     pontuacao: float
     trocas_camera: int = 0
     origem: str = "audio"
+    replay: bool = False  # vinheta de replay do jogo logo depois do lance
     corte_ini: float = 0.0
     corte_fim: float = 0.0
     meme: Path | None = None
@@ -154,7 +157,7 @@ class Lance:
 
     @property
     def provavel_gol(self) -> bool:
-        return self.trocas_camera >= 2
+        return self.replay or self.trocas_camera >= 2
 
 
 def volume_em_db(caminho: Path) -> np.ndarray:
@@ -248,6 +251,79 @@ def trocas_de_camera(caminho: Path, sensibilidade: float = 0.4) -> list[float]:
            "-an", "-sn", "-vf", filtro, "-f", "null", "-"]
     err = subprocess.run(cmd, capture_output=True, text=True, errors="replace").stderr
     return [float(m) for m in re.findall(r"pts_time:([0-9.]+)", err)]
+
+
+def vinhetas_replay(caminho: Path, hdr: bool = False, fps: int = 10) -> list[float]:
+    """Instantes da vinheta verde-limao que o eFootball passa antes do replay.
+
+    Ela aparece depois de gol: a tela fica quase toda verde-limao por uns 0,3 s.
+    Le o video em miniatura (32x18), entao e rapido mesmo em partida longa.
+    """
+    w, h = 32, 18
+    tam = w * h * 3
+    vf = (cadeia_hdr() if hdr else "") + f"fps={fps},scale={w}:{h}"
+    cmd = ["ffmpeg", "-v", "error", "-i", str(caminho), "-an", "-sn", "-vf", vf,
+           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    cobertura, resto = [], b""
+    while True:
+        buf = proc.stdout.read(tam * 600)
+        if not buf:
+            break
+        buf = resto + buf
+        n = len(buf) // tam
+        if n:
+            q = np.frombuffer(buf[: n * tam], np.uint8).reshape(n, h, w, 3).astype(np.int16)
+            r, g, b = q[..., 0], q[..., 1], q[..., 2]
+            # limao: vermelho e verde altos, verde >= vermelho (amarelo de camisa tem mais
+            # vermelho), quase sem azul
+            lima = (r > 150) & (g > 160) & (b < 80) & (g >= r - 12)
+            cobertura.append(lima.mean(axis=(1, 2)))
+        resto = buf[n * tam:]
+    proc.wait()
+    if not cobertura:
+        return []
+    c = np.concatenate(cobertura)
+    vinhetas, i = [], 0
+    while i < len(c):
+        if c[i] > 0.35:
+            j = i
+            while j < len(c) and c[j] > 0.35:
+                j += 1
+            # a vinheta e rapida e cobre a tela quase toda; menu/tela parada nao conta
+            if (j - i) / fps <= 1.5 and c[i:j].max() > 0.8:
+                vinhetas.append(i / fps)
+            i = j
+        else:
+            i += 1
+    return vinhetas
+
+
+def lance_do_clipe(db: np.ndarray, duracao: float, vinhetas: list[float],
+                   antes: float) -> Lance:
+    """Clipe curto (ex.: 'salvar jogabilidade recente'): ja e o lance. Acha o momento
+    do gol e corta da construcao da jogada ate antes do replay."""
+    fim = duracao
+    depois_do_inicio = [v for v in vinhetas if v > 4.0]
+    if depois_do_inicio:
+        fim = depois_do_inicio[0] - 0.8  # o logo da vinheta entra ~0,5 s antes do verde
+    s = media_movel(db, int(1.0 / JANELA))
+    a = int(2.0 / JANELA)  # o primeiro segundo do clipe costuma ter um estalo
+    b = max(a + 1, min(len(s), int(fim / JANELA)))
+    trecho = s[a:b]
+    base = float(np.median(trecho))
+    k = int(np.argmax(trecho))
+    i = k
+    while i > 0 and trecho[i - 1] > base + 2.5:  # volta ate a torcida comecar a subir
+        i -= 1
+    inicio, pico = (a + i) * JANELA, (a + k) * JANELA
+    l = Lance(inicio=inicio, fim=fim, pico=pico, pontuacao=round(float(trecho[k] - base), 1),
+              origem="clipe", replay=bool(depois_do_inicio))
+    l.corte_ini = max(0.0, inicio - antes)
+    if l.corte_ini < 1.5:
+        l.corte_ini = 0.0
+    l.corte_fim = fim
+    return l
 
 
 # --------------------------------------------------------------------------- #
@@ -459,7 +535,18 @@ def processar(video: Path, args) -> None:
     print(f"  {info['largura']}x{info['altura']}, {hms(dur)}"
           + (", HDR (vai ser convertido para cores normais)" if info["hdr"] else ""))
 
-    if args.marcas:
+    curto = not args.marcas and args.clipe_ate and dur and dur <= args.clipe_ate
+    if curto:
+        if not info["tem_audio"]:
+            print("  ! este clipe nao tem audio; vai inteiro")
+            l = Lance(inicio=0.0, fim=dur, pico=0.0, pontuacao=0.0, origem="clipe")
+            l.corte_ini, l.corte_fim = 0.0, dur
+        else:
+            print("  clipe curto: vira um corte so, da jogada ate antes do replay")
+            l = lance_do_clipe(volume_em_db(video), dur, vinhetas_replay(video, info["hdr"]),
+                               args.antes)
+        escolhidos = [l]
+    elif args.marcas:
         lances = [Lance(inicio=t, fim=t, pico=t, pontuacao=0.0, origem="marca", meme=m)
                   for t, m in args.marcas]
         escolhidos = escolher_cortes(lances, dur, args.antes, args.depois, 0, unir=True)
@@ -474,14 +561,16 @@ def processar(video: Path, args) -> None:
         if args.cenas and lances:
             print("  procurando replays (trocas de camera)... pode demorar")
             cortes = trocas_de_camera(video)
+            vinhetas = vinhetas_replay(video, info["hdr"])
             for l in lances:
                 l.trocas_camera = sum(1 for t in cortes if l.pico <= t <= l.pico + 30)
+                l.replay = any(l.pico - 2 <= t <= l.pico + 30 for t in vinhetas)
                 if l.provavel_gol:
                     l.pontuacao = round(l.pontuacao * 1.5, 1)
         escolhidos = escolher_cortes(lances, dur, args.antes, args.depois, args.max)
 
     if not escolhidos:
-        print("  nenhum lance passou do limiar. Tente --limiar 4 (mais sensivel).")
+        print(f"  nenhum lance passou do limiar. Tente --limiar {max(2, args.limiar - 1.5):g} (mais sensivel).")
         return
     encaixar_memes(escolhidos, args.lista_memes, dur, video.name, args.meme_atraso)
 
@@ -529,14 +618,39 @@ def processar(video: Path, args) -> None:
 
     with open(saida / "cortes.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["n", "lance", "corte_inicio", "corte_fim", "pontuacao",
-                    "trocas_camera", "provavel_gol", "meme", "divisao", "arquivos"])
+        w.writerow(CSV_CAMPOS)
         for n, l in enumerate(escolhidos, 1):
             w.writerow([n, hms(l.inicio), hms(l.corte_ini), hms(l.corte_fim), l.pontuacao,
                         l.trocas_camera, "sim" if l.provavel_gol else "",
                         l.meme.name if l.meme else "", args.divisao or "",
                         " | ".join(p.name for p in l.arquivos)])
     print(f"\n  pronto -> {saida}")
+    if curto and escolhidos[0].arquivos:
+        args.clipes_curtos.append((video, escolhidos[0]))
+
+
+def compilar_clipes(clipes: list[tuple[Path, Lance]], args) -> None:
+    """Varios clipes curtos (um gol cada) viram uma compilacao so, na pasta propria."""
+    from datetime import datetime
+    base = Path(args.saida) if args.saida else clipes[0][0].parent / "cortes"
+    pasta = base / f"juntos_{datetime.now():%Y-%m-%d_%Hh%M}"
+    pasta.mkdir(parents=True, exist_ok=True)
+    formatos = ["vertical", "horizontal"] if args.formato == "ambos" else [args.formato]
+    print(f"\n=== {len(clipes)} clipes curtos -> uma compilacao")
+    nomes = []
+    for i, fmt in enumerate(formatos):
+        destino = pasta / f"compilacao_{fmt}.mp4"
+        print(f"  juntando {destino.name} ...")
+        compilar([l.arquivos[i] for _, l in clipes], destino)
+        nomes.append(destino.name)
+    with open(pasta / "cortes.csv", "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(CSV_CAMPOS)
+        for n, (video, l) in enumerate(clipes, 1):
+            w.writerow([n, f"{video.name} {hms(l.inicio)}", hms(l.corte_ini), hms(l.corte_fim),
+                        l.pontuacao, l.trocas_camera, "sim" if l.provavel_gol else "",
+                        l.meme.name if l.meme else "", args.divisao or "", " | ".join(nomes)])
+    print(f"  pronto -> {pasta}")
 
 
 def listar_videos(entradas: list[str]) -> list[Path]:
@@ -565,8 +679,11 @@ def main(argv=None) -> None:
     ap.add_argument("--max", type=int, default=10, help="maximo de cortes por video (0 = todos)")
     ap.add_argument("--antes", type=float, default=12, help="segundos antes do lance (a jogada)")
     ap.add_argument("--depois", type=float, default=8, help="segundos depois do lance (comemoracao)")
-    ap.add_argument("--limiar", type=float, default=6.0,
+    ap.add_argument("--limiar", type=float, default=4.5,
                     help="dB acima do normal para contar como lance (menor = mais cortes)")
+    ap.add_argument("--clipe-ate", type=float, default=90,
+                    help="videos com ate S segundos sao clipes ja escolhidos (ex.: 'salvar "
+                         "jogabilidade recente'): viram um corte so. 0 = desliga")
     ap.add_argument("--cenas", action="store_true",
                     help="tambem detecta replays para priorizar gols (mais lento)")
     ap.add_argument("--marcas",
@@ -616,11 +733,17 @@ def main(argv=None) -> None:
     videos = listar_videos(args.entradas)
     if not videos:
         sys.exit("Nenhum video encontrado.")
+    args.clipes_curtos = []
     for v in videos:
         try:
             processar(v, args)
         except Exception as e:  # um arquivo ruim nao para o lote
             print(f"  ! erro em {v.name}: {e}")
+    if args.compilacao and len(args.clipes_curtos) >= 2:
+        try:
+            compilar_clipes(args.clipes_curtos, args)
+        except Exception as e:
+            print(f"  ! erro na compilacao: {e}")
 
 
 if __name__ == "__main__":

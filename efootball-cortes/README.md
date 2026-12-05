@@ -21,6 +21,16 @@ gol. O lance seguido de replay aparece como `provavel gol (replay)` e sobe no ra
 O corte começa **12 s antes** do lance (para mostrar a construção da jogada) e termina **8 s
 depois** (comemoração). Dá para mudar com `--antes` e `--depois`.
 
+Com `--cenas`, ele também procura a **vinheta verde-limão** que o eFootball passa antes do replay. Ela é
+o sinal mais confiável de gol.
+
+### Clipes curtos (o "salvar jogabilidade recente" do PS5)
+
+Vídeo de até 90 s (`--clipe-ate`) é tratado como um lance que você já escolheu, e não como uma partida. Ele vira
+**um corte só**: começa 12 s antes do gol e termina logo antes da vinheta do replay, sem a repetição
+nem a tela verde. Quando entram 2 ou mais clipes de uma vez, eles também viram uma **compilação**
+(pasta `cortes/juntos_<data>`). Quatro clipes de 30 s dão cerca de 1min10, o que já vale para o Creator Rewards do TikTok.
+
 ## 1. Instalar (uma vez só, no Windows)
 
 Abra o **PowerShell** e rode:
@@ -178,8 +188,9 @@ Ajustes: `--meme-atraso 1.5` (entra mais tarde; negativo entra antes do lance),
 | `--formato vertical\|horizontal\|ambos` | formato de saída | `vertical` |
 | `--max N` | quantos lances por vídeo (0 = todos) | `10` |
 | `--antes S` / `--depois S` | segundos antes e depois do lance | `12` / `8` |
-| `--limiar dB` | sensibilidade: **menor = mais cortes**, maior = só os gritos grandes | `6` |
-| `--cenas` | detecta replay para priorizar gols (bem mais lento: decodifica o vídeo todo) | desligado |
+| `--limiar dB` | sensibilidade: **menor = mais cortes**, maior = só os gritos grandes | `4.5` |
+| `--clipe-ate S` | vídeos até S segundos viram um corte só (0 = desliga) | `90` |
+| `--cenas` | detecta a vinheta e as trocas de câmera do replay para priorizar gols (mais lento: lê o vídeo todo) | desligado |
 | `--marcas t1,t2` | corta nos tempos que você passar, sem detecção automática (`t=meme` escolhe o meme) | — |
 | `--memes PASTA` | um meme por corte, no momento do lance | — (o `.bat` usa `memes/` se existir) |
 | `--meme-atraso S` | segundos depois do lance para o meme entrar | `0.5` |
@@ -193,13 +204,16 @@ Ajustes: `--meme-atraso 1.5` (entra mais tarde; negativo entra antes do lance),
 ## Ajuste fino (vale fazer na primeira vez)
 
 1. Rode `--previa` numa partida que você lembra como foi e confira se os tempos batem com os gols.
-2. **Faltou lance?** Baixe o limiar: `--limiar 4`.
+2. **Faltou lance?** Baixe o limiar: `--limiar 3.5`.
    **Veio lance bobo?** Suba: `--limiar 8`, ou use `--max 5` para ficar só com os melhores.
 3. **O corte começa tarde ou cedo demais?** Mude `--antes` (contra-ataque longo: `--antes 18`).
 4. Se a gravação tiver o seu microfone, o seu grito também conta como lance (o que costuma ser bom).
+5. **Jogadores pequenos no celular?** A câmera do eFootball é bem aberta. Use `--zoom 1.3`, que corta um pouco das
+   laterais e aumenta o jogo.
 
-Os valores padrão foram testados com áudio sintético, não com partidas reais. A primeira
-calibragem com as suas gravações é o que vai deixar a detecção redonda.
+Calibragem com 4 gols reais (clipes do PS5, dez/2026): a torcida sobe **de 4 a 9 dB** no gol, por isso
+o limiar padrão é 4,5 (era 6, e com 6 metade dos gols ficava de fora). Isso ainda não foi testado com uma partida
+inteira. Rode o `--previa` em uma e confira.
 
 ## Tempo de processamento
 

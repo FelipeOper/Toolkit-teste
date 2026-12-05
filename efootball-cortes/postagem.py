@@ -179,12 +179,15 @@ def novos_cortes(pasta_cortes: Path, conhecidos: set[str]) -> list[dict]:
     for csv_arq in sorted(pasta_cortes.rglob("cortes.csv")):
         partida = csv_arq.parent
         info = {}
+        n_linhas = 0
         with open(csv_arq, encoding="utf-8-sig", newline="") as f:
             for linha in csv.DictReader(f, delimiter=";"):
+                n_linhas += 1
                 for nome in (linha.get("arquivos") or "").split(" | "):
                     info[nome.strip()] = linha
         verticais = sorted(partida.glob("*_vertical.mp4"))
-        n_cortes = sum(1 for v in verticais if not v.name.startswith("compilacao"))
+        # numero de lances: linhas do cortes.csv (a compilacao de clipes nao tem os cortes na pasta)
+        n_cortes = max(n_linhas, sum(1 for v in verticais if not v.name.startswith("compilacao")))
         for v in verticais:
             rel = str(v.relative_to(pasta_cortes)).replace("\\", "/")
             if rel in conhecidos:
