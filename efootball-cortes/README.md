@@ -117,7 +117,7 @@ python cortes.py live.mp4 --marcas 12:30,47:05,1:15:20
 - **`marca/`**: 4 versões do escudo com a araucária (`avatar_v1.png` a `avatar_v4.png`; comparação em
   `variacoes_escudo.png`), foto de perfil escolhida (`avatar.png`), capa do YouTube (`capa_youtube.png`,
   2560×1440) com os emblemas da 1ª, 2ª e 3ª Divisão, e molduras dos cortes verticais (`moldura_vertical.png`
-  e `moldura_div1.png` a `moldura_div3.png`). Para trocar o escudo: `node marca/render.js v1` (ou v2, v3, v4).
+  e `moldura_div1.png` a `moldura_div3.png`). Escudo atual: 3A (araucária na frente da bola, placar com a aba "eFOOTBALL"). Para trocar: `node marca/render.js v3b` (ou v1, v2, v3, v4).
   Para mudar o desenho, edite `marca/marca.html`. Os emblemas de divisão são desenho próprio, não os
   emblemas do jogo, que são marca da Konami.
 - **Divisão da partida**: `--divisao 2` coloca o emblema da 2ª Divisão no corte, e os títulos e descrições

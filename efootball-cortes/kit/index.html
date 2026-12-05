@@ -158,9 +158,9 @@ a{color:var(--verde)}
   <div class="in">
     <h2>Identidade visual</h2>
     <p>Verde neon sobre azul-noite, letra grossa inclinada e a araucária de Curitiba como figura principal. Não usa as cores de nenhum clube. Os arquivos em tamanho real estão na pasta <code>efootball-cortes/marca</code> do projeto: para salvar daqui pelo celular, segure o dedo na imagem.</p>
-    <h3 style="margin-top:22px">Escolha o escudo</h3>
-    <p>As quatro versões, recortadas em círculo como aparecem nas redes. A capa e a moldura abaixo usam a 2 até você escolher.</p>
-    <img class="capa" src="variacoes.jpg" alt="Quatro versões do escudo: 1 escudo clássico, 2 selo redondo, 3 araucária na frente da bola, 4 escudo moderno com faixa verde">
+    <h3 style="margin-top:22px">O escudo: araucária na frente da bola</h3>
+    <p>A escolhida é a <b>3A</b>: a araucária na frente da bola, como um pôr do sol, e o nome num placar com a aba "eFOOTBALL", como o placar de uma transmissão. O jogo aparece só escrito, na tipografia do canal, sem o logotipo oficial, que é marca da Konami. A 3B é a alternativa mais discreta.</p>
+    <img class="capa" src="variacoes.jpg" alt="Três versões da araucária na frente da bola: 3 só com o nome, 3A com placar e aba eFOOTBALL, 3B com eFOOTBALL escrito embaixo">
     <h3 style="margin-top:28px">Emblemas das divisões</h3>
     <p>Ouro, prata e bronze para a 1ª, a 2ª e a 3ª Divisão. São desenho próprio do canal, não os emblemas do jogo (que são marca da Konami). Na capa aparecem os três; em cada corte, só o da divisão da partida (opção <code>--divisao</code>).</p>
     <div class="kit">
@@ -217,7 +217,6 @@ a{color:var(--verde)}
     <ol class="lista">
       <li>Criar as contas com o usuário <b>FH_CWB</b>: YouTube, TikTok, Instagram e Kwai. Colocar foto, capa e textos desta página.</li>
       <li>No PS5, ligar a transmissão para o YouTube e marcar as lives como públicas.</li>
-      <li>Escolher o escudo (1, 2, 3 ou 4) na seção Identidade.</li>
       <li>Publicar a agenda pelos agendadores grátis de cada rede, copiando o texto de cada <code>.txt</code>: YouTube Studio (Agendar), TikTok Studio no computador e Meta Business Suite (Instagram e Facebook). O próximo passo de automação é enviar e agendar os Shorts direto pela API oficial do YouTube, que é grátis.</li>
       <li>Depois de 2 semanas postando: análise de desempenho com os números reais (quais lances, horários e títulos trazem mais views e inscritos).</li>
     </ol>
@@ -280,7 +279,7 @@ ids.forEach(i => $(i).addEventListener('input', tudo));
 regra(nova);
 
 const textos = [
-  ['YouTube · descrição do canal', 1000, 'Gols e lances do eFootball, da 1ª à 3ª Divisão, direto de Curitiba. ⚽\n\nShorts todo dia com os melhores momentos das partidas no PS5 e live toda semana.\n\nSe inscreve, ativa o sininho e comenta em que divisão você está. 👇'],
+  ['YouTube · descrição do canal', 1000, 'Gols e lances do eFootball, da 1ª à 3ª Divisão, direto de Curitiba. ⚽\n\nShorts todo dia com os melhores momentos das partidas no PS5 e live toda semana.\n\nSe inscreve, ativa o sininho e comenta em que divisão você está. 👇\n\nCanal independente de fã, sem vínculo com a Konami.'],
   ['YouTube · palavras-chave', 500, 'efootball, efootball ps5, efootball divisão, gols efootball, lances efootball, efootball shorts, futebol ps5, live efootball, curitiba'],
   ['TikTok · bio', 80, '⚽ eFootball · da 1ª à 3ª Divisão · CWB\nGols e lances todo dia 🔥'],
   ['Instagram · bio', 150, 'Gols e lances do eFootball 🎮⚽\nDa 1ª à 3ª Divisão, todo dia\nLive toda semana no YouTube 👇'],

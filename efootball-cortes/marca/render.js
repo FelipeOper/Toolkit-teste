@@ -1,9 +1,9 @@
 // Gera os PNGs da identidade visual a partir de marca.html.
-// Uso: node render.js [v1|v2|v3|v4]   (escudo escolhido para avatar.png; padrao abaixo)
+// Uso: node render.js [v1|v2|v3|v4|v3a|v3b]   (escudo escolhido para avatar.png; padrao abaixo)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
-const ESCOLHIDO = process.argv[2] || 'v2';
+const ESCOLHIDO = process.argv[2] || 'v3a';
 const url = q => 'file://' + path.join(__dirname, 'marca.html') + (q || '');
 const sai = n => path.join(__dirname, n);
 
@@ -19,7 +19,7 @@ const sai = n => path.join(__dirname, n);
   };
 
   await abrir();
-  for (const v of ['v1', 'v2', 'v3', 'v4']) await foto(v, `avatar_${v}.png`);
+  for (const v of ['v1', 'v2', 'v3', 'v4', 'v3a', 'v3b']) await foto(v, `avatar_${v}.png`);
   fs.copyFileSync(sai(`avatar_${ESCOLHIDO}.png`), sai('avatar.png'));
   console.log('avatar.png = variacao', ESCOLHIDO);
 

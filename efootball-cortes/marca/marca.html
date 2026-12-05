@@ -16,8 +16,8 @@
   .italico { display:inline-block; transform:skewX(-10deg); }
 
   /* comparacao das variacoes, recortadas em circulo como nas redes */
-  #comparar { width:1800px; padding:50px; background:#0b1222; display:grid;
-    grid-template-columns:repeat(4,1fr); gap:40px; color:var(--branco); }
+  #comparar { width:1500px; padding:50px; background:#0b1222; display:grid;
+    grid-template-columns:repeat(3,1fr); gap:40px; color:var(--branco); }
   #comparar figure { text-align:center; }
   #comparar img { width:360px; height:360px; border-radius:50%; margin:0 auto; display:block; }
   #comparar b { display:block; margin-top:18px; font-size:34px; font-weight:900; }
@@ -63,12 +63,13 @@
 <div id="v2" class="peca av"></div>
 <div id="v3" class="peca av"></div>
 <div id="v4" class="peca av"></div>
+<div id="v3a" class="peca av"></div>
+<div id="v3b" class="peca av"></div>
 
 <div id="comparar" class="peca">
-  <figure><img src="avatar_v1.png" alt=""><b>1 · Escudo clássico</b><span>araucária grande sobre o FH</span></figure>
-  <figure><img src="avatar_v2.png" alt=""><b>2 · Selo redondo</b><span>escrita em volta, araucária no centro</span></figure>
-  <figure><img src="avatar_v3.png" alt=""><b>3 · Pôr do sol na bola</b><span>araucária na frente da bola</span></figure>
-  <figure><img src="avatar_v4.png" alt=""><b>4 · Escudo moderno</b><span>faixa verde com o FH</span></figure>
+  <figure><img src="avatar_v3.png" alt=""><b>3 · Original</b><span>só o nome do canal</span></figure>
+  <figure><img src="avatar_v3a.png" alt=""><b>3A · Placar</b><span>aba "eFOOTBALL" como placar de transmissão</span></figure>
+  <figure><img src="avatar_v3b.png" alt=""><b>3B · Escrito</b><span>"eFOOTBALL" embaixo do nome</span></figure>
 </div>
 
 <div id="banner" class="peca">
@@ -161,6 +162,22 @@ const fundoRadial = id => `<defs><radialGradient id="${id}" cx=".5" cy=".42" r="
   <linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${VERDE}"/><stop offset="1" stop-color="${VERDE2}"/></linearGradient></defs>
   <rect width="1080" height="1080" fill="url(#${id})"/>`;
 
+// Rodapes da versao 3. "eFOOTBALL" aparece so como texto na nossa tipografia (referencia ao jogo),
+// nunca com o logotipo oficial, que e marca da Konami.
+const NOME = (y, tam, cor = BRANCO) => `<g transform="translate(540 ${y}) skewX(-10)"><text text-anchor="middle" font-family="Inter Display,Inter" font-weight="900" font-size="${tam}" letter-spacing="-4" fill="${cor}">FH<tspan fill="${VERDE}">_</tspan>CWB</text></g>`;
+const RODAPES = {
+  nome: () => NOME(1000, 150),
+  placar: () => `
+    <g transform="translate(540 954) skewX(-10)">
+      <rect x="-170" y="-128" width="340" height="66" rx="8" fill="${VERDE}"/>
+      <text x="0" y="-80" text-anchor="middle" font-family="Inter Display,Inter" font-weight="900" font-size="44" letter-spacing="8" fill="${FUNDO}">eFOOTBALL</text>
+      <rect x="-280" y="-56" width="560" height="112" rx="10" fill="${FUNDO2}" stroke="${VERDE}" stroke-width="6"/>
+    </g>
+    ${NOME(990, 116)}`,
+  escrito: () => `${NOME(965, 150)}
+    <text x="540" y="1032" text-anchor="middle" font-family="Inter Display,Inter" font-weight="800" font-size="40" letter-spacing="12" fill="${VERDE}">eFOOTBALL</text>`,
+};
+
 const VARIACOES = {
   // 1: escudo classico, araucaria grande ocupando a metade de cima, tronco descendo atras do FH
   v1: () => `${fundoRadial('g1')}
@@ -183,7 +200,7 @@ const VARIACOES = {
       <text text-anchor="middle" font-family="Inter Display,Inter" font-weight="900" font-size="170" letter-spacing="-6" fill="${BRANCO}">FH</text></g>`,
 
   // 3: araucaria escura na frente de uma bola verde brilhando, como um por do sol
-  v3: () => {
+  v3: (rodape = 'nome') => {
     let gomos = '';
     for (let k = 0; k < 5; k++) {
       const a = (k * 72 - 90) * Math.PI / 180, b = ((k + .5) * 72 - 90) * Math.PI / 180;
@@ -198,8 +215,12 @@ const VARIACOES = {
     <rect x="0" y="790" width="1080" height="290" fill="${FUNDO}"/>
     <g stroke="${VERDE}" stroke-opacity=".18" stroke-width="5"><line x1="0" y1="800" x2="1080" y2="800"/><line x1="0" y1="870" x2="1080" y2="870" stroke-opacity=".08"/></g>
     ${arv(250, 300, 580, FUNDO, { base: 440 })}
-    <g transform="translate(540 1000) skewX(-10)"><text text-anchor="middle" font-family="Inter Display,Inter" font-weight="900" font-size="150" letter-spacing="-4" fill="${BRANCO}">FH<tspan fill="${VERDE}">_</tspan>CWB</text></g>`;
+    ${RODAPES[rodape]()}`;
   },
+  // 3a: rodape como o placar de uma transmissao de futebol, com a aba "eFOOTBALL"
+  v3a: () => VARIACOES.v3('placar'),
+  // 3b: nome grande e "eFOOTBALL" escrito embaixo, na tipografia do canal
+  v3b: () => VARIACOES.v3('escrito'),
 
   // 4: escudo moderno com ombros retos, araucaria em cima e faixa verde com o FH
   v4: () => `${fundoRadial('g4')}
