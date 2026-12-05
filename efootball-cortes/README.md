@@ -21,39 +21,77 @@ gol. O lance seguido de replay aparece como `provavel gol (replay)` e sobe no ra
 O corte começa **12 s antes** do lance (para mostrar a construção da jogada) e termina **8 s
 depois** (comemoração). Dá para mudar com `--antes` e `--depois`.
 
-## 1. Tirar as gravações do PS5
-
-**Pen drive / HD externo** (formatado em exFAT):
-1. Galeria de Mídia → selecione os vídeos → `...` → **Copiar para unidade USB**.
-2. No PC eles ficam em `PS5/CREATE/Video Clips/eFootball.../`.
-
-**Configuração recomendada de captura** (Configurações → Capturas e transmissões → Capturas):
-- Tipo de arquivo: **MP4** (abre em qualquer lugar; WebM também funciona).
-- Resolução: **1080p** basta para celular e deixa tudo mais rápido que 4K.
-- HDR: se gravar em HDR, o script detecta e converte as cores sozinho (sem isso o vídeo fica
-  "lavado" no celular).
-
-**Lives:** se você transmite pelo PS5 direto para YouTube ou Twitch, baixe o VOD
-(ex.: `yt-dlp URL_DA_LIVE`) e rode o script nele do mesmo jeito.
-
-## 2. Instalar (uma vez só, no Windows)
+## 1. Instalar (uma vez só, no Windows)
 
 Abra o **PowerShell** e rode:
 
 ```powershell
 winget install Python.Python.3.12
 winget install Gyan.FFmpeg
+winget install DenoLand.Deno
 ```
 
 Feche e abra o PowerShell de novo e rode:
 
 ```powershell
-python -m pip install numpy
+python -m pip install numpy yt-dlp
 ```
 
-(No Mac: `brew install python ffmpeg && pip3 install numpy`.)
+O Deno e o yt-dlp só são necessários para baixar lives. No Mac:
+`brew install python ffmpeg deno && pip3 install numpy yt-dlp`.
 
-## 3. Usar
+## 2. Coletar as gravações do PS5 (automático)
+
+O PS5 **não deixa o PC puxar os vídeos pela rede**: não tem pasta compartilhada nem outro
+jeito de puxar os arquivos. Por isso, existem dois caminhos que dá para automatizar.
+
+### Caminho A: pen drive (as gravações que já estão no PS5)
+
+**No PS5**, uma vez por sessão de jogo (leva 1 minuto):
+1. Espete um pen drive ou HD externo formatado em **exFAT** (no PC: clique com o botão direito no
+   pen drive → Formatar → exFAT). Não use a opção "armazenamento estendido" do PS5, que é para jogos.
+2. Abra a **Galeria de Mídia**, use **Selecionar** e marque as partidas.
+3. **`...` → Copiar para unidade USB.** O original continua no PS5.
+
+**No PC:** deixe o **`vigiar_pendrive.bat`** aberto. Ao espetar o pen drive, ele copia só os vídeos
+novos para `Videos\eFootball\gravacoes`, avisa "pode tirar o pen drive" e corta tudo em
+`Videos\eFootball\cortes`. Um vídeo que já foi copiado não é copiado de novo, mesmo que continue
+no pen drive.
+
+Para ele abrir sozinho quando o PC ligar: tecle **Win+R**, digite `shell:startup` e coloque um
+atalho do `vigiar_pendrive.bat` nessa pasta.
+
+### Caminho B: live (sem pen drive, totalmente automático)
+
+Transmita do PS5 direto para o seu canal (botão **Create → Transmitir**, YouTube ou Twitch).
+Cada live vira um vídeo no canal, e o script baixa as lives novas e corta:
+
+1. Abra o **`baixar_lives.bat`** no Bloco de Notas e troque o link pelo link da aba de lives do seu
+   canal (ex.: `https://www.youtube.com/@SEUCANAL/streams`).
+2. Dê dois cliques no **`agendar_lives.bat`**. Ele cria uma tarefa no Windows que roda **todo dia às
+   4h**. Para rodar na hora, dê dois cliques no `baixar_lives.bat`.
+
+Ele confere as 3 lives mais recentes, pula a que ainda está no ar ou sendo processada e nunca
+baixa a mesma live duas vezes.
+
+> Na Twitch, as lives só ficam salvas por alguns dias e precisam estar com "Armazenar transmissões
+> anteriores" ligado no painel do criador. Com a tarefa diária, isso não é problema.
+
+### Caminho C: app PlayStation no celular (clipes curtos)
+
+Com o **upload automático** ligado no PS5 (Configurações → Capturas e transmissões), as capturas
+aparecem no **PS App** por 14 dias e dá para baixar no celular. Mas o upload só vale para clipes de
+até **3 minutos em até 1080p**, então não serve para partidas inteiras. Ele é útil para salvar
+um gol na hora: aperte **Create**, salve o gameplay recente, e o clipe já está no celular.
+
+### Configuração recomendada de captura no PS5
+
+Em Configurações → Capturas e transmissões → Capturas:
+- Tipo de arquivo: **MP4** (abre em qualquer lugar; WebM também funciona).
+- Resolução: **1080p** basta para celular e deixa a cópia e o corte bem mais rápidos que em 4K.
+- HDR: se gravar em HDR, o script detecta e converte as cores sozinho.
+
+## 3. Cortar vídeos avulsos
 
 **Jeito mais fácil (Windows):** arraste um ou mais vídeos, ou a pasta inteira, para cima do
 **`cortar.bat`**. Os cortes aparecem numa pasta `cortes` ao lado dos vídeos.
