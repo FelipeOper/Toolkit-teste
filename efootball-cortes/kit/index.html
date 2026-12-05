@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FH_CWB kit do canal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,800;0,900;1,900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work: a creator's launch kit plus a scoreboard of monetization goals
+   IDEA the in-game scoreboard and season objectives of eFootball, in the channel's own brand
+   PICTURE the goal meters filling like a season progress bar, with the live-hours simulator drawn large
+   COLOUR the brand: night navy ground, neon green accent, white ink, amber only for "not yet"
+   TYPE Inter 900 italic for display (as in the logo) + Inter
+   LAYOUT header with avatar and banner; then meters beside inputs; on phone everything stacks */
+:root{color-scheme:dark;--bg:#070d1a;--bg2:#0d1a33;--card:#101f3c;--line:#22365e;--ink:#f4f7fb;--mute:#a9b7cf;--verde:#2bff88;--verde2:#0fbf5f;--ambar:#ffc24b}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px);font-weight:900;font-style:italic}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:900;font-style:italic;margin-bottom:10px}
+h3{font-size:19px;font-weight:800}
+p{margin:.4em 0 0;max-width:68ch}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.alt{background:var(--bg2)}
+.u{color:var(--verde)}
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px)}
+.nav a{flex:none;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:20px}
+.nav a:hover,.nav a:focus-visible{color:var(--bg);background:var(--verde);outline:none}
+.topo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
+.topo img{width:96px;height:96px;border-radius:50%;box-shadow:0 0 0 4px var(--verde)}
+.achado{margin-top:22px;font-size:18px;max-width:80ch}
+.achado b{color:var(--verde)}
+.capa{margin-top:26px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;margin-top:22px}
+.painel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.regra{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.regra button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer}
+.regra button[aria-pressed=true]{background:var(--verde);color:var(--bg);border-color:var(--verde)}
+.campo{display:grid;grid-template-columns:minmax(0,1fr) 10em;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.campo:last-child{border-bottom:0}
+.campo label{font-size:15px;color:var(--mute)}
+.campo label b{color:var(--ink);font-weight:600}
+input{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid #34507f;background:var(--bg);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+input:focus-visible,button:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+.plat{margin-bottom:22px}
+.plat:last-child{margin-bottom:0}
+.plat-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.chip{font-size:13px;font-weight:800;padding:4px 10px;border-radius:20px;white-space:nowrap}
+.chip.ok{background:var(--verde);color:var(--bg)}
+.chip.nao{background:color-mix(in srgb,var(--ambar) 18%,transparent);color:var(--ambar)}
+.med{margin:10px 0 0}
+.med-top{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.med-top span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute)}
+.trilho{height:16px;background:var(--bg);border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-top:5px}
+.barra{height:100%;background:linear-gradient(90deg,var(--verde2),var(--verde));width:0;transition:width .5s ease}
+.barra.parcial{background:linear-gradient(90deg,#b88a1f,var(--ambar))}
+.ritmo{font-size:14px;color:var(--mute);margin-top:4px}
+.ou{font-size:13px;color:var(--mute);margin:8px 0 -2px}
+.sim{margin-top:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.grande{font-size:clamp(44px,7vw,76px);font-weight:900;font-style:italic;line-height:1;color:var(--verde);font-variant-numeric:tabular-nums}
+.grande small{font-size:.38em;color:var(--ink);font-style:normal;font-weight:800}
+.kit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.7fr);gap:22px;margin-top:18px}
+.kit figure{margin:0}
+.kit figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.kit .av{border-radius:50%;width:min(100%,260px);margin:auto}
+.kit .mo{border-radius:18px;border:6px solid #1c2a47;max-height:420px;margin:auto}
+.textos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:18px}
+.texto pre{white-space:pre-wrap;font:15px/1.5 Inter,sans-serif;margin:10px 0 0;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.texto .cab{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.copiar{font:700 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--verde);background:transparent;color:var(--verde);cursor:pointer;white-space:nowrap}
+.copiar:hover{background:var(--verde);color:var(--bg)}
+.limite{font-size:13px;color:var(--mute);margin-top:6px}
+table{border-collapse:collapse;width:100%;margin-top:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:14px}
+td.h{white-space:nowrap;font-weight:800;color:var(--verde);font-variant-numeric:tabular-nums}
+.fluxo{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px;counter-reset:p}
+.passo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.passo h3{font-size:16px}
+.passo p{font-size:14px;color:var(--mute)}
+.passo code{font-size:13px;color:var(--verde);overflow-wrap:anywhere}
+.lista{margin:12px 0 0;padding-left:1.2em}
+.lista li{margin:6px 0}
+.nota{font-size:13px;color:var(--mute);margin-top:14px}
+a{color:var(--verde)}
+@media(max-width:900px){.grid2,.sim{grid-template-columns:minmax(0,1fr)}.kit{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kit figure:first-child{grid-column:1/-1}.fluxo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:600px){.topo img{width:72px;height:72px}.kit,.fluxo{grid-template-columns:minmax(0,1fr)}.campo{grid-template-columns:minmax(0,1fr) 8.5em}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+@media(prefers-reduced-motion:reduce){.barra{transition:none}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Seções">
+  <a href="#metas">Metas</a><a href="#lives">Lives</a><a href="#identidade">Identidade</a><a href="#textos">Textos de perfil</a><a href="#rotina">Rotina</a><a href="#automacao">Automação</a><a href="#proximos">Próximos passos</a>
+</nav>
+
+<header class="band">
+  <div class="in">
+    <div class="topo">
+      <img src="avatar.png" alt="Foto de perfil FH_CWB: escudo verde com FH e CWB">
+      <div>
+        <h1>FH<span class="u">_</span>CWB: kit do canal e metas de monetização</h1>
+      </div>
+    </div>
+    <p class="achado">As regras do YouTube ficam mais duras em <b>1º de fevereiro de 2027</b>. Para um canal novo, a meta vai ser <b>1.000 inscritos</b> e mais <b>8.000 horas de exibição</b> ou <b>20 milhões de views em Shorts</b>. As suas lives no PS5 são o caminho mais curto para as horas. Os cortes trazem os inscritos.</p>
+    <div class="capa"><img src="capa.jpg" alt="Capa do YouTube FH_CWB com o escudo, o nome e a faixa Gols, lances, lives toda semana"></div>
+  </div>
+</header>
+
+<section class="band alt" id="metas">
+  <div class="in">
+    <h2>Placar das metas</h2>
+    <p>Toda semana, copie os números do YouTube Studio e do TikTok Studio para cá. As barras mostram quanto falta e em que ritmo você precisa crescer. Os números ficam salvos só neste aparelho.</p>
+    <div class="grid2">
+      <div class="painel">
+        <div class="regra" role="group" aria-label="Regra do YouTube">
+          <button type="button" id="r-nova" aria-pressed="true">YouTube a partir de 01/02/2027</button>
+          <button type="button" id="r-atual" aria-pressed="false">Regra até 31/01/2027</button>
+        </div>
+        <div class="campo"><label for="yt_ins"><b>YouTube</b> · inscritos</label><input id="yt_ins" inputmode="numeric" value="0"></div>
+        <div class="campo"><label for="yt_h"><b>YouTube</b> · horas de exibição públicas (365 dias)</label><input id="yt_h" inputmode="numeric" value="0"></div>
+        <div class="campo"><label for="yt_sv"><b>YouTube</b> · views de Shorts (90 dias)</label><input id="yt_sv" inputmode="numeric" value="0"></div>
+        <div class="campo"><label for="tt_seg"><b>TikTok</b> · seguidores</label><input id="tt_seg" inputmode="numeric" value="0"></div>
+        <div class="campo"><label for="tt_v"><b>TikTok</b> · views (30 dias)</label><input id="tt_v" inputmode="numeric" value="0"></div>
+        <div class="campo"><label for="prazo">Prazo para bater as metas (meses)</label><input id="prazo" inputmode="numeric" value="6"></div>
+      </div>
+      <div class="painel" id="placar" aria-live="polite"></div>
+    </div>
+    <p class="nota">Fontes: YouTube Partner Program (ajuda oficial e anúncio de mudanças para 2027). Os números do TikTok Creator Rewards no Brasil vêm de guias de terceiros: confira em TikTok Studio, Monetização. No Instagram não há pagamento por view, e a monetização do Facebook é por convite. Kwai não publica um mínimo oficial.</p>
+  </div>
+</section>
+
+<section class="band" id="lives">
+  <div class="in">
+    <h2>Quantas pessoas suas lives precisam ter</h2>
+    <p>Horas de exibição = duração da live × média de pessoas assistindo ao mesmo tempo. Shorts não contam horas. Live pública que fica salva no canal conta, inclusive quem assiste à gravação depois (isso entra como bônus, não está no cálculo).</p>
+    <div class="sim">
+      <div class="painel">
+        <div class="campo"><label for="l_sem">Lives por semana</label><input id="l_sem" inputmode="numeric" value="3"></div>
+        <div class="campo"><label for="l_h">Horas por live</label><input id="l_h" inputmode="decimal" value="3"></div>
+        <div class="campo"><label for="l_esp">Média de pessoas assistindo</label><input id="l_esp" inputmode="numeric" value="15"></div>
+        <p class="nota">Valores iniciais de exemplo: ajuste para a sua rotina.</p>
+      </div>
+      <div>
+        <div class="grande" id="sim-horas">0</div>
+        <p id="sim-txt"></p>
+        <div class="trilho" style="margin-top:12px"><div class="barra" id="sim-barra"></div></div>
+        <p class="ritmo" id="sim-precisa"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="identidade">
+  <div class="in">
+    <h2>Identidade visual</h2>
+    <p>Verde neon sobre azul-noite, letra grossa inclinada e a araucária de Curitiba no escudo. Não usa as cores de nenhum clube. Os arquivos em tamanho real estão na pasta <code>efootball-cortes/marca</code> do projeto: para salvar daqui pelo celular, segure o dedo na imagem.</p>
+    <div class="kit">
+      <figure><img src="capa.jpg" alt="Capa do YouTube"><figcaption><b>Capa do YouTube</b> · 2560×1440 (<code>capa_youtube.png</code>). O nome e o escudo ficam na faixa central que aparece em TV, PC e celular.</figcaption></figure>
+      <figure><img class="av" src="avatar.png" alt="Foto de perfil"><figcaption><b>Foto de perfil</b> · 1080×1080 (<code>avatar.png</code>). A mesma em todas as redes, para as pessoas reconhecerem o canal.</figcaption></figure>
+      <figure><img class="mo" src="moldura.jpg" alt="Moldura dos cortes verticais com o nome no topo e a chamada para seguir"><figcaption><b>Moldura dos cortes</b> (<code>moldura_vertical.png</code>). Já entra sozinha em todo corte vertical.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="textos">
+  <div class="in">
+    <h2>Textos de perfil</h2>
+    <p>Use <b>FH_CWB</b> como nome de usuário em todas as redes (o YouTube aceita <b>@FH_CWB</b>). Mesmo nome e mesma foto em tudo é o que faz quem viu um corte no TikTok achar o canal no YouTube.</p>
+    <div class="textos" id="lista-textos"></div>
+  </div>
+</section>
+
+<section class="band alt" id="rotina">
+  <div class="in">
+    <h2>Rotina da semana</h2>
+    <p>Postar todo dia é o que mais pesa no começo: o algoritmo testa cada corte com gente nova. Os horários abaixo já são os que a fila de postagem usa.</p>
+    <table class="stack">
+      <thead><tr><th>Quando</th><th>O quê</th><th>Onde</th><th>Por quê</th></tr></thead>
+      <tbody>
+        <tr><td class="h" data-l="Quando">12:00</td><td data-l="O quê">1 corte (o melhor lance)</td><td data-l="Onde">Shorts, TikTok, Reels, Kwai</td><td data-l="Por quê">Hora do almoço, muita gente rolando o feed</td></tr>
+        <tr><td class="h" data-l="Quando">18:30</td><td data-l="O quê">1 corte</td><td data-l="Onde">Shorts, TikTok, Reels, Kwai</td><td data-l="Por quê">Saída do trabalho e da escola</td></tr>
+        <tr><td class="h" data-l="Quando">21:00</td><td data-l="O quê">1 corte ou compilação com mais de 1 min</td><td data-l="Onde">TikTok e YouTube</td><td data-l="Por quê">Só vídeo com mais de 1 min conta para o Creator Rewards do TikTok</td></tr>
+        <tr><td class="h" data-l="Quando">3× por semana</td><td data-l="O quê">Live de 2 a 3 h (sugestão: ter, qui e sáb às 21h)</td><td data-l="Onde">YouTube (o PS5 transmite para uma plataforma por vez)</td><td data-l="Por quê">É de onde vêm as horas de exibição; avise da live no corte das 18:30</td></tr>
+        <tr><td class="h" data-l="Quando">1ª hora após postar</td><td data-l="O quê">Responder os comentários</td><td data-l="Onde">Todas</td><td data-l="Por quê">Toda legenda termina com uma pergunta para puxar comentário</td></tr>
+        <tr><td class="h" data-l="Quando">Domingo</td><td data-l="O quê">Atualizar o placar desta página e ver os 3 cortes com mais views</td><td data-l="Onde">YouTube Studio e TikTok Studio</td><td data-l="Por quê">Repetir o tipo de lance e o horário que mais funcionaram</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="band" id="automacao">
+  <div class="in">
+    <h2>Como o conteúdo anda sozinho</h2>
+    <p>Do PS5 até a agenda de postagem, sem editar nada na mão. Os comandos estão no projeto, pasta <code>efootball-cortes</code>.</p>
+    <div class="fluxo">
+      <div class="passo"><h3>1. Coleta</h3><p>Pen drive do PS5 ou live baixada do canal.</p><code>vigiar_pendrive.bat</code></div>
+      <div class="passo"><h3>2. Lances</h3><p>Acha gols e chances pela explosão da torcida e pelo replay.</p><code>cortes.py</code></div>
+      <div class="passo"><h3>3. Cortes</h3><p>Vertical 1080×1920 com moldura e meme, mais a compilação.</p><code>cortes/</code></div>
+      <div class="passo"><h3>4. Textos</h3><p>Título, legenda e hashtags de cada rede, sem repetir.</p><code>&lt;corte&gt;.txt</code></div>
+      <div class="passo"><h3>5. Agenda</h3><p>Cada corte novo entra no próximo horário livre.</p><code>fila_postagem.csv</code></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="proximos">
+  <div class="in">
+    <h2>Próximos passos</h2>
+    <ol class="lista">
+      <li>Criar as contas com o usuário <b>FH_CWB</b>: YouTube, TikTok, Instagram e Kwai. Colocar foto, capa e textos desta página.</li>
+      <li>No PS5, ligar a transmissão para o YouTube e marcar as lives como públicas.</li>
+      <li>Escolher como publicar a agenda: pelo Kiiru (envia e agenda sozinho nas redes conectadas) ou pelos agendadores grátis de cada rede, copiando o texto de cada <code>.txt</code>.</li>
+      <li>Depois de 2 semanas postando: análise de desempenho com os números reais (quais lances, horários e títulos trazem mais views e inscritos).</li>
+    </ol>
+  </div>
+</section>
+
+<script>
+{
+const fmt = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 0});
+const f1 = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 1});
+const $ = id => document.getElementById(id);
+const num = id => { const v = parseFloat(String($(id).value).replace(/\./g, '').replace(',', '.')); return isFinite(v) && v > 0 ? v : 0; };
+let nova = true;
+const ids = ['yt_ins','yt_h','yt_sv','tt_seg','tt_v','prazo','l_sem','l_h','l_esp'];
+try { const s = JSON.parse(localStorage.getItem('fhcwb-metas') || '{}'); ids.forEach(i => { if (s[i] != null) $(i).value = s[i]; }); if (s.nova === false) nova = false; } catch (e) {}
+const salvar = () => { try { const s = {nova}; ids.forEach(i => s[i] = $(i).value); localStorage.setItem('fhcwb-metas', JSON.stringify(s)); } catch (e) {} };
+const alvoH = () => nova ? 8000 : 4000;
+const alvoSV = () => nova ? 20e6 : 10e6;
+
+function medidor(nome, valor, alvo, ritmo) {
+  const pct = Math.min(100, alvo ? valor / alvo * 100 : 0);
+  return `<div class="med"><div class="med-top"><span>${nome}</span><span>${fmt.format(valor)} de ${fmt.format(alvo)}</span></div>
+    <div class="trilho"><div class="barra${pct < 100 ? ' parcial' : ''}" style="width:${pct.toFixed(1)}%"></div></div>
+    <div class="ritmo">${pct >= 100 ? 'Meta batida.' : ritmo}</div></div>`;
+}
+function porSemana(falta) { const sem = Math.max(1, num('prazo') * 4.345); return fmt.format(Math.ceil(falta / sem)); }
+
+function placar() {
+  const ins = num('yt_ins'), h = num('yt_h'), sv = num('yt_sv'), seg = num('tt_seg'), tv = num('tt_v');
+  const ytOk = ins >= 1000 && (h >= alvoH() || sv >= alvoSV());
+  const ttOk = seg >= 10000 && tv >= 100000;
+  $('placar').innerHTML = `
+    <div class="plat"><div class="plat-cab"><h3>YouTube Partner Program</h3><span class="chip ${ytOk ? 'ok' : 'nao'}">${ytOk ? 'Pode pedir a monetização' : 'Ainda não'}</span></div>
+      ${medidor('Inscritos', ins, 1000, `Faltam ${fmt.format(Math.max(0, 1000 - ins))}: cerca de ${porSemana(Math.max(0, 1000 - ins))} por semana no prazo escolhido.`)}
+      ${medidor('Horas de exibição (365 dias)', h, alvoH(), `Média de ${f1.format(alvoH() / 365)} h por dia ao longo de um ano. Veja abaixo quantas pessoas suas lives precisam ter.`)}
+      <div class="ou">ou</div>
+      ${medidor('Views de Shorts (90 dias)', sv, alvoSV(), `Média de ${fmt.format(alvoSV() / 90)} views por dia, sempre olhando os últimos 90 dias.`)}
+    </div>
+    <div class="plat"><div class="plat-cab"><h3>TikTok Creator Rewards</h3><span class="chip ${ttOk ? 'ok' : 'nao'}">${ttOk ? 'Pode se inscrever' : 'Ainda não'}</span></div>
+      ${medidor('Seguidores', seg, 10000, `Faltam ${fmt.format(Math.max(0, 10000 - seg))}: cerca de ${porSemana(Math.max(0, 10000 - seg))} por semana no prazo escolhido.`)}
+      ${medidor('Views (30 dias)', tv, 100000, `Média de ${fmt.format(100000 / 30)} views por dia. Também é preciso ter 18 anos ou mais.`)}
+    </div>`;
+}
+function simulador() {
+  const sem = num('l_sem'), dur = num('l_h'), esp = num('l_esp');
+  const ano = sem * dur * esp * 52, alvo = alvoH();
+  $('sim-horas').innerHTML = `${fmt.format(ano)} <small>horas por ano</small>`;
+  $('sim-txt').textContent = `${fmt.format(sem)} lives por semana × ${f1.format(dur)} h × ${fmt.format(esp)} pessoas × 52 semanas. A meta é ${fmt.format(alvo)} h.`;
+  $('sim-barra').style.width = Math.min(100, ano / alvo * 100).toFixed(1) + '%';
+  $('sim-barra').className = 'barra' + (ano >= alvo ? '' : ' parcial');
+  const precisa = sem * dur > 0 ? Math.ceil(alvo / (sem * dur * 52)) : 0;
+  $('sim-precisa').textContent = ano >= alvo ? 'Com essa rotina, as lives fecham as horas em um ano.'
+    : precisa ? `Com essa rotina, você precisa de ${fmt.format(precisa)} pessoas assistindo em média para fechar ${fmt.format(alvo)} h em um ano.` : 'Preencha a rotina de lives.';
+}
+function tudo() { placar(); simulador(); salvar(); }
+function regra(n) { nova = n; $('r-nova').setAttribute('aria-pressed', n); $('r-atual').setAttribute('aria-pressed', !n); tudo(); }
+$('r-nova').addEventListener('click', () => regra(true));
+$('r-atual').addEventListener('click', () => regra(false));
+ids.forEach(i => $(i).addEventListener('input', tudo));
+regra(nova);
+
+const textos = [
+  ['YouTube · descrição do canal', 1000, 'Jogador de 1ª Divisão no eFootball, direto de Curitiba. ⚽\n\nAqui você encontra os melhores gols e lances das minhas partidas no PS5: Shorts todo dia e live toda semana.\n\nSe inscreve, ativa o sininho e comenta qual o seu time no eFootball. 👇'],
+  ['YouTube · palavras-chave', 500, 'efootball, efootball ps5, efootball 1ª divisão, gols efootball, lances efootball, efootball shorts, futebol ps5, live efootball, curitiba'],
+  ['TikTok · bio', 80, '⚽ eFootball · 1ª Divisão · CWB\nGols e lances todo dia 🔥 Live toda semana'],
+  ['Instagram · bio', 150, 'Jogador de 1ª Divisão no eFootball 🎮⚽\nGols e lances todo dia\nLive toda semana no YouTube 👇'],
+  ['Kwai · bio', 80, '⚽ eFootball 1ª Divisão | Curitiba\nGols e lances todo dia 🔥'],
+  ['Post fixado · primeiro vídeo', 300, 'Prazer, FH_CWB 👋 Jogo eFootball na 1ª Divisão e vou postar aqui todo gol e lance que valer a pena. Qual o seu time no jogo? 👇'],
+];
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('lista-textos').innerHTML = textos.map(([t, lim, txt], i) => `<div class="texto painel"><div class="cab"><h3>${esc(t)}</h3><button class="copiar" type="button" data-i="${i}">Copiar</button></div><pre id="tx${i}">${esc(txt)}</pre><div class="limite">${[...txt].length} de ${lim} caracteres</div></div>`).join('');
+$('lista-textos').addEventListener('click', ev => {
+  const b = ev.target.closest('.copiar'); if (!b) return;
+  const txt = textos[b.dataset.i][2];
+  Promise.resolve().then(() => navigator.clipboard.writeText(txt)).then(() => { b.textContent = 'Copiado'; }, () => {
+    const r = document.createRange(); r.selectNodeContents($('tx' + b.dataset.i)); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selecionado';
+  }).finally(() => setTimeout(() => { b.textContent = 'Copiar'; }, 1800));
+});
+}
+</script>
+</body>
+</html>

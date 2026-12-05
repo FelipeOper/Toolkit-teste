@@ -35,6 +35,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 import cortes  # noqa: E402  (mesmo diretorio)
+import postagem  # noqa: E402
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -131,7 +132,8 @@ def coletar_da_pasta(origem: Path, gravacoes: Path, reg: Registro) -> list[Path]
     novos = []
     videos = sorted(p for p in origem.rglob("*")
                     if p.is_file() and p.suffix.lower() in cortes.EXTENSOES
-                    and not p.name.startswith("._"))  # lixo do macOS
+                    and not p.name.startswith("._")  # lixo do macOS
+                    and "cortes" not in p.parts and not cortes.GERADO_POR_MIM.match(p.name))
     for v in videos:
         chave = f"usb|{v.name}|{v.stat().st_size}"
         if reg.tem(chave):
@@ -240,8 +242,15 @@ def cortar(videos: list[Path], args) -> None:
         extra += ["--memes", str(AQUI / "memes")]
     if "-o" not in extra and "--saida" not in extra:
         extra += ["-o", str(Path(args.destino) / "cortes")]
+    # compilacao > 1 min e o formato que conta para o Creator Rewards do TikTok
+    if "--sem-compilacao" in extra:
+        extra.remove("--sem-compilacao")
+    elif "--compilacao" not in extra:
+        extra.append("--compilacao")
     print("\nCortando os videos novos...")
     cortes.main([str(v) for v in videos] + extra)
+    pasta = Path(extra[extra.index("-o") + 1]) if "-o" in extra else Path(extra[extra.index("--saida") + 1])
+    postagem.atualizar(pasta, Path(args.destino) / "fila_postagem.csv")
 
 
 def main(argv=None) -> None:

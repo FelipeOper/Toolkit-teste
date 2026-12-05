@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>FH_CWB - identidade visual</title>
+<!-- Fonte da identidade visual do canal FH_CWB. Renderizado em PNG por render.py
+     (cada peça é um elemento com id: #avatar, #banner, #overlay). -->
+<style>
+  :root {
+    --verde: #2bff88;
+    --verde-escuro: #0fbf5f;
+    --fundo: #070d1a;
+    --fundo2: #0d1a33;
+    --branco: #f4f7fb;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #333; font-family: "Inter Display", "Inter", sans-serif; }
+  .peca { position: relative; overflow: hidden; margin: 0 0 40px; }
+  .italico { display: inline-block; transform: skewX(-10deg); }
+
+  /* ---------------- AVATAR 1080x1080 ---------------- */
+  #avatar {
+    width: 1080px; height: 1080px;
+    background: radial-gradient(circle at 50% 42%, #16305e 0%, var(--fundo2) 38%, var(--fundo) 72%);
+  }
+  #avatar .linhas { position: absolute; inset: 0; }
+  #avatar .escudo { position: absolute; left: 140px; top: 120px; width: 800px; height: 840px; }
+  #avatar .fh {
+    position: absolute; left: 0; right: 0; top: 330px; text-align: center;
+    font-weight: 900; font-size: 360px; letter-spacing: -14px; line-height: 1;
+    color: var(--branco);
+    text-shadow: 0 0 40px rgba(43,255,136,.35), 10px 10px 0 var(--verde-escuro);
+  }
+  #avatar .cwb {
+    position: absolute; left: 0; right: 0; top: 730px; text-align: center;
+    font-weight: 800; font-size: 96px; letter-spacing: 34px; padding-left: 34px;
+    color: var(--verde);
+  }
+
+  /* ---------------- BANNER YOUTUBE 2560x1440 ---------------- */
+  #banner {
+    width: 2560px; height: 1440px;
+    background:
+      radial-gradient(ellipse 60% 45% at 50% 50%, rgba(43,255,136,.13), transparent 70%),
+      linear-gradient(180deg, #0a1428 0%, var(--fundo) 55%, #04080f 100%);
+  }
+  #banner svg.campo { position: absolute; inset: 0; }
+  #banner .seguro {               /* area que aparece em TODOS os aparelhos: 1546x423 */
+    position: absolute; left: 507px; top: 508px; width: 1546px; height: 423px;
+    display: flex; align-items: center; gap: 56px;
+  }
+  #banner .seguro img { width: 380px; height: 380px; border-radius: 50%;
+    box-shadow: 0 0 0 6px var(--verde), 0 0 60px rgba(43,255,136,.45); }
+  #banner .nome { font-weight: 900; font-size: 190px; line-height: .9; color: var(--branco);
+    letter-spacing: -6px; text-shadow: 8px 8px 0 var(--verde-escuro); }
+  #banner .nome .u { color: var(--verde); text-shadow: none; }
+  #banner .tag { margin-top: 26px; font-weight: 700; font-size: 50px; color: #b9c6dd; letter-spacing: 1px; }
+  #banner .tag b { color: var(--verde); }
+  #banner .faixa { margin-top: 22px; display: inline-block; background: var(--verde); color: var(--fundo);
+    font-weight: 900; font-size: 40px; padding: 10px 26px; letter-spacing: 3px; }
+
+  /* ---------------- MOLDURA DOS CORTES 1080x1920 (centro transparente) ---------------- */
+  #overlay { width: 1080px; height: 1920px; background: transparent; }
+  #overlay .topo { position: absolute; top: 210px; left: 0; right: 0; display: flex;
+    justify-content: center; align-items: center; gap: 22px; }
+  #overlay .topo img { width: 120px; height: 120px; border-radius: 50%;
+    box-shadow: 0 0 0 5px var(--verde), 0 6px 24px rgba(0,0,0,.6); }
+  #overlay .topo .t { font-weight: 900; font-size: 84px; color: var(--branco); letter-spacing: -2px;
+    text-shadow: 5px 5px 0 var(--verde-escuro), 0 4px 30px rgba(0,0,0,.8); }
+  #overlay .topo .t .u { color: var(--verde); }
+  #overlay .base { position: absolute; bottom: 430px; left: 0; right: 0; text-align: center; }
+  #overlay .base .chip { display: inline-block; background: rgba(7,13,26,.82); border: 4px solid var(--verde);
+    color: var(--branco); font-weight: 800; font-size: 46px; padding: 14px 34px; border-radius: 60px; }
+  #overlay .base .chip b { color: var(--verde); }
+</style>
+</head>
+<body>
+
+<!-- Araucaria estilizada (pinheiro-do-parana, simbolo de Curitiba), reutilizada -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="araucaria" viewBox="0 0 200 220">
+      <!-- copa em taca com topo achatado e tufos, como o pinheiro-do-parana -->
+      <rect x="94" y="96" width="12" height="124" rx="3" stroke="none"/>
+      <path stroke="none" d="M4 46 C 12 30 30 30 40 34 C 50 22 70 22 80 28 C 90 18 110 18 120 28
+        C 130 22 150 22 160 34 C 170 30 188 30 196 46 C 168 54 138 70 110 104 L 100 110 L 90 104
+        C 62 70 32 54 4 46 Z"/>
+      <path stroke="none" opacity=".55" d="M34 62 C 60 66 82 78 100 100 C 118 78 140 66 166 62
+        C 150 74 126 86 104 112 L 96 112 C 74 86 50 74 34 62 Z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ===================== AVATAR ===================== -->
+<div id="avatar" class="peca">
+  <svg class="linhas" viewBox="0 0 1080 1080">
+    <g fill="none" stroke="rgba(43,255,136,.07)" stroke-width="4">
+      <circle cx="540" cy="540" r="330"/>
+      <line x1="0" y1="540" x2="1080" y2="540"/>
+      <rect x="290" y="-10" width="500" height="200"/>
+      <rect x="290" y="890" width="500" height="200"/>
+    </g>
+  </svg>
+  <svg class="escudo" viewBox="0 0 800 840">
+    <defs>
+      <linearGradient id="borda" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#2bff88"/><stop offset="1" stop-color="#0fbf5f"/>
+      </linearGradient>
+    </defs>
+    <path d="M400 20 L760 130 L740 520 C 720 680 560 780 400 822 C 240 780 80 680 60 520 L40 130 Z"
+          fill="rgba(13,26,51,.75)" stroke="url(#borda)" stroke-width="22" stroke-linejoin="round"/>
+    <path d="M400 62 L722 160 L704 512 C 686 652 548 742 400 780 C 252 742 114 652 96 512 L78 160 Z"
+          fill="none" stroke="rgba(43,255,136,.25)" stroke-width="5" stroke-linejoin="round"/>
+    <use href="#araucaria" x="290" y="66" width="220" height="242" fill="#2bff88" stroke="#2bff88"/>
+  </svg>
+  <div class="fh"><span class="italico">FH</span></div>
+  <div class="cwb">CWB</div>
+</div>
+
+<!-- ===================== BANNER YOUTUBE ===================== -->
+<div id="banner" class="peca">
+  <svg class="campo" viewBox="0 0 2560 1440">
+    <g fill="none" stroke="rgba(43,255,136,.08)" stroke-width="6">
+      <line x1="1280" y1="0" x2="1280" y2="1440"/>
+      <circle cx="1280" cy="720" r="360"/>
+      <rect x="-10" y="380" width="420" height="680"/>
+      <rect x="2150" y="380" width="420" height="680"/>
+      <rect x="-10" y="560" width="160" height="320"/>
+      <rect x="2410" y="560" width="160" height="320"/>
+    </g>
+    <!-- horizonte de araucarias -->
+    <g fill="rgba(43,255,136,.10)" stroke="rgba(43,255,136,.10)">
+      <use href="#araucaria" x="40"   y="1110" width="300" height="330"/>
+      <use href="#araucaria" x="300"  y="1190" width="220" height="250"/>
+      <use href="#araucaria" x="2060" y="1150" width="260" height="290"/>
+      <use href="#araucaria" x="2290" y="1080" width="320" height="360"/>
+    </g>
+  </svg>
+  <div class="seguro">
+    <img src="avatar.png" alt="">
+    <div>
+      <div class="nome"><span class="italico">FH<span class="u">_</span>CWB</span></div>
+      <div class="tag"><b>eFootball</b> · jogador de 1ª Divisão · Curitiba</div>
+      <div class="faixa">GOLS · LANCES · LIVES TODA SEMANA</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MOLDURA DOS CORTES ===================== -->
+<div id="overlay" class="peca">
+  <div class="topo"><img src="avatar.png" alt=""><div class="t"><span class="italico">FH<span class="u">_</span>CWB</span></div></div>
+  <div class="base"><div class="chip">Segue pra mais lances da <b>1ª Divisão</b></div></div>
+</div>
+
+</body>
+</html>

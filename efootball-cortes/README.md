@@ -112,6 +112,23 @@ python cortes.py partida.mp4 --previa
 python cortes.py live.mp4 --marcas 12:30,47:05,1:15:20
 ```
 
+## Canal FH_CWB: identidade, textos e agenda
+
+- **`marca/`**: foto de perfil (`avatar.png`, 1080×1080), capa do YouTube (`capa_youtube.png`,
+  2560×1440) e moldura dos cortes verticais (`moldura_vertical.png`). Para mudar o visual, edite
+  `marca/marca.html` e rode `node marca/render.js`.
+- **Moldura**: entra sozinha em todo corte vertical (logo no topo e chamada para seguir logo abaixo
+  do jogo). Para tirar, use `--sem-moldura`. Para usar outra, use `--moldura arquivo.png`.
+- **Fila de postagem** (`postagem.py`): todo corte vertical novo ganha um `.txt` ao lado com título,
+  descrição e hashtags do YouTube, do TikTok, do Instagram e do Kwai. Os títulos não se repetem em sequência e toda
+  legenda termina com uma pergunta, para puxar comentário. Cada corte entra no próximo horário livre
+  (12:00, 18:30 e 21:00) em `fila_postagem.csv`, que abre no Excel. O `coletar.py` faz isso
+  sozinho depois de cortar. Para conferir a pasta à mão: `python postagem.py` (ou `--vigiar`).
+- **Compilação**: o `coletar.py` gera sempre a compilação. No TikTok, só vídeos com mais de 1 minuto
+  contam para o Creator Rewards, então ela vai para TikTok e YouTube.
+- **`kit/`**: página com o placar das metas de monetização, o simulador de horas de live e os textos de
+  perfil para copiar.
+
 ## Memes no momento do lance
 
 Coloque áudios de meme (mp3, wav, ogg…) na pasta **`memes`**, ao lado do `cortes.py`. Com a

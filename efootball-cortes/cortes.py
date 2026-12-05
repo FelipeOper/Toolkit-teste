@@ -43,6 +43,7 @@ EXTENSOES = {".mp4", ".webm", ".mkv", ".mov", ".m4v", ".ts"}
 EXT_AUDIO = {".mp3", ".wav", ".ogg", ".m4a", ".aac", ".opus", ".flac"}
 TAXA_AUDIO = 8000  # Hz; suficiente para medir volume e leve de processar
 JANELA = 0.25  # segundos por medicao de volume
+MOLDURA_PADRAO = Path(__file__).resolve().parent / "marca" / "moldura_vertical.png"
 # nomes dos arquivos que o proprio script gera (nao reprocessar)
 GERADO_POR_MIM = re.compile(r"^(\d{2}_.+_(vertical|horizontal)|compilacao_(vertical|horizontal))\.mp4$")
 
@@ -278,7 +279,7 @@ def filtro_texto(arquivo_texto: str, fonte: str | None, tamanho: int, y: str) ->
 
 
 def montar_filtro(formato: str, hdr: bool, zoom: float, texto: str | None,
-                  fonte: str | None) -> str:
+                  fonte: str | None, moldura: str | None = None) -> str:
     pre = cadeia_hdr() if hdr else ""
     if formato == "horizontal":
         g = f"[0:v]{pre}scale='min(1920,iw)':-2:flags=lanczos"
@@ -296,6 +297,9 @@ def montar_filtro(formato: str, hdr: bool, zoom: float, texto: str | None,
          f"scale=270:480,boxblur=10:2,scale=1080:1920,eq=brightness=-0.12[bg];"
          f"[b]{fg}[fg];"
          f"[bg][fg]overlay=(W-w)/2:(H-h)/2")
+    if moldura:  # PNG 1080x1920 com a marca do canal e o centro transparente
+        g += (f"[comp];movie={aspas_filtro(moldura)},format=rgba[mold];"
+              f"[comp][mold]overlay=0:0:eof_action=repeat")
     if texto:
         g += "," + filtro_texto(texto, fonte, 56, "h*0.80")
     return g + ",format=yuv420p[v]"
@@ -322,8 +326,10 @@ def filtro_meme(tem_audio: bool, comprimento: float, em: float, dur: float,
 def exportar(origem: Path, ini: float, fim: float, destino: Path, formato: str,
              hdr: bool, zoom: float, texto: str | None, fonte: str | None,
              tem_audio: bool, crf: int, lance: Lance | None = None,
-             meme_volume: float = 1.0, jogo_volume: float = 0.35) -> None:
-    filtro = montar_filtro(formato, hdr, zoom, texto, fonte)
+             meme_volume: float = 1.0, jogo_volume: float = 0.35,
+             moldura: str | None = None) -> None:
+    filtro = montar_filtro(formato, hdr, zoom, texto, fonte,
+                           moldura if formato == "vertical" else None)
     cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{ini:.3f}", "-i", str(origem)]
     meme = lance.meme if lance else None
     if meme:
@@ -509,9 +515,9 @@ def processar(video: Path, args) -> None:
                     print(f"  exportando {nome} ...", flush=True)
                     exportar(video, l.corte_ini, l.corte_fim, destino, fmt, info["hdr"],
                              args.zoom, texto_arq, fonte, info["tem_audio"], args.crf,
-                             l, args.meme_volume, args.jogo_volume)
+                             l, args.meme_volume, args.jogo_volume, args.moldura)
                     l.arquivos.append(destino)
-            if args.compilacao:
+            if args.compilacao and len(escolhidos) >= 2:
                 for i, fmt in enumerate(formatos):
                     clipes = [l.arquivos[i] for l in escolhidos]
                     destino = saida / f"compilacao_{fmt}.mp4"
@@ -576,10 +582,15 @@ def main(argv=None) -> None:
                     help="no vertical, aumenta o jogo (1.3 = 30%% maior, corta as laterais)")
     ap.add_argument("--assinatura", help="texto no video, ex.: @seucanal")
     ap.add_argument("--fonte", help="arquivo .ttf para a assinatura")
+    ap.add_argument("--moldura", default=str(MOLDURA_PADRAO) if MOLDURA_PADRAO.is_file() else None,
+                    help="PNG 1080x1920 por cima do corte vertical (padrao: marca/moldura_vertical.png)")
+    ap.add_argument("--sem-moldura", action="store_true", help="nao usa a moldura do canal")
     ap.add_argument("--compilacao", action="store_true", help="tambem junta todos os cortes num video")
     ap.add_argument("--previa", action="store_true", help="so lista os lances, sem exportar")
     ap.add_argument("--crf", type=int, default=20, help="qualidade x264 (menor = melhor/maior)")
     args = ap.parse_args(argv)
+    if args.sem_moldura:
+        args.moldura = None
     args.lista_memes = listar_memes(args.memes)
     if args.marcas:
         marcas = []
