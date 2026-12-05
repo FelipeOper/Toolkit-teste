@@ -39,6 +39,8 @@ except ImportError:  # mensagem amigavel em vez de traceback
 EXTENSOES = {".mp4", ".webm", ".mkv", ".mov", ".m4v", ".ts"}
 TAXA_AUDIO = 8000  # Hz; suficiente para medir volume e leve de processar
 JANELA = 0.25  # segundos por medicao de volume
+# nomes dos arquivos que o proprio script gera (nao reprocessar)
+GERADO_POR_MIM = re.compile(r"^(\d{2}_.+_(vertical|horizontal)|compilacao_(vertical|horizontal))\.mp4$")
 
 # Saida no console do Windows nao quebra com o "™" do nome dos arquivos do PS5
 for _s in (sys.stdout, sys.stderr):
@@ -441,7 +443,8 @@ def listar_videos(entradas: list[str]) -> list[Path]:
         p = Path(e)
         if p.is_dir():
             videos += sorted(x for x in p.rglob("*")
-                             if x.suffix.lower() in EXTENSOES and "cortes" not in x.parts)
+                             if x.suffix.lower() in EXTENSOES and "cortes" not in x.parts
+                             and not GERADO_POR_MIM.match(x.name))
         elif p.is_file():
             videos.append(p)
         else:
