@@ -148,6 +148,7 @@ class Lance:
     trocas_camera: int = 0
     origem: str = "audio"
     replay: bool = False  # vinheta de replay do jogo logo depois do lance
+    rastro: tuple | None = None  # (inicio, posicoes do cursor a 10/s) usado pela edicao
     corte_ini: float = 0.0
     corte_fim: float = 0.0
     meme: Path | None = None
@@ -572,6 +573,11 @@ def processar(video: Path, args) -> None:
     if not escolhidos:
         print(f"  nenhum lance passou do limiar. Tente --limiar {max(2, args.limiar - 1.5):g} (mais sensivel).")
         return
+    if not args.simples and args.formato != "horizontal" and not args.marcas:
+        import edicao
+        print("  acertando o momento do gol pelo cursor do jogador...")
+        for l in escolhidos:
+            edicao.refinar_gol(video, l, info["hdr"], args.antes)
     encaixar_memes(escolhidos, args.lista_memes, dur, video.name, args.meme_atraso)
 
     saida = Path(args.saida) / video.stem if args.saida else video.parent / "cortes" / video.stem
@@ -602,9 +608,17 @@ def processar(video: Path, args) -> None:
                     nome = f"{n:02d}_{hms_arquivo(l.inicio)}_{fmt}.mp4"
                     destino = saida / nome
                     print(f"  exportando {nome} ...", flush=True)
-                    exportar(video, l.corte_ini, l.corte_fim, destino, fmt, info["hdr"],
-                             args.zoom, texto_arq, fonte, info["tem_audio"], args.crf,
-                             l, args.meme_volume, args.jogo_volume, args.moldura)
+                    if fmt == "vertical" and not args.simples:
+                        import edicao
+                        edicao.exportar_editado(
+                            video, l, destino, info["hdr"], info["tem_audio"], args.crf,
+                            args.moldura_edicao, args.zoom or 1.25, args.meme_volume,
+                            args.jogo_volume, semente=f"{video.name}{n}",
+                            replay=not args.sem_replay)
+                    else:
+                        exportar(video, l.corte_ini, l.corte_fim, destino, fmt, info["hdr"],
+                                 args.zoom or 1.0, texto_arq, fonte, info["tem_audio"], args.crf,
+                                 l, args.meme_volume, args.jogo_volume, args.moldura)
                     l.arquivos.append(destino)
             if args.compilacao and len(escolhidos) >= 2:
                 for i, fmt in enumerate(formatos):
@@ -695,8 +709,13 @@ def main(argv=None) -> None:
     ap.add_argument("--meme-volume", type=float, default=1.0, help="volume do meme (1 = original)")
     ap.add_argument("--jogo-volume", type=float, default=0.35,
                     help="volume do jogo enquanto o meme toca (1 = nao abaixa)")
-    ap.add_argument("--zoom", type=float, default=1.0,
-                    help="no vertical, aumenta o jogo (1.3 = 30%% maior, corta as laterais)")
+    ap.add_argument("--zoom", type=float, default=None,
+                    help="no vertical, aumenta o jogo (padrao: 1.25 na edicao, 1.0 no --simples)")
+    ap.add_argument("--simples", action="store_true",
+                    help="vertical sem edicao: jogo inteiro no meio, sem camera no jogador, "
+                         "adesivo nem replay")
+    ap.add_argument("--sem-replay", action="store_true",
+                    help="na edicao, nao repete o gol em camera lenta")
     ap.add_argument("--assinatura", help="texto no video, ex.: @seucanal")
     ap.add_argument("--fonte", help="arquivo .ttf para a assinatura")
     ap.add_argument("--moldura", default=str(MOLDURA_PADRAO) if MOLDURA_PADRAO.is_file() else None,
@@ -713,8 +732,15 @@ def main(argv=None) -> None:
         mdiv = MOLDURA_PADRAO.with_name(f"moldura_div{args.divisao}.png")
         if mdiv.is_file():
             args.moldura = str(mdiv)
+    # moldura da edicao (jogo quadrado maior); --moldura propria vale para os dois
+    args.moldura_edicao = args.moldura
+    if args.moldura and Path(args.moldura).parent == MOLDURA_PADRAO.parent \
+            and Path(args.moldura).name.startswith("moldura_"):
+        nome = f"moldura_edicao_div{args.divisao}.png" if args.divisao else "moldura_edicao.png"
+        if (MOLDURA_PADRAO.parent / nome).is_file():
+            args.moldura_edicao = str(MOLDURA_PADRAO.parent / nome)
     if args.sem_moldura:
-        args.moldura = None
+        args.moldura = args.moldura_edicao = None
     args.lista_memes = listar_memes(args.memes)
     if args.marcas:
         marcas = []

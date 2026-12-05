@@ -28,5 +28,15 @@ const sai = n => path.join(__dirname, n);
   await foto('banner', 'capa_youtube.png');
   await foto('overlay', 'moldura_vertical.png', true);
   for (const d of [1, 2, 3]) { await abrir('?div=' + d); await foto('overlay', `moldura_div${d}.png`, true); }
+
+  // corte editado (jogo quadrado maior) e adesivos animados pelo edicao.py
+  await abrir('?layout=edicao'); await foto('overlay', 'moldura_edicao.png', true);
+  for (const d of [1, 2, 3]) {
+    await abrir('?layout=edicao&div=' + d); await foto('overlay', `moldura_edicao_div${d}.png`, true);
+  }
+  await abrir();
+  await pag.addStyleTag({ content: 'body{background:transparent!important}' });
+  for (const id of ['gol1', 'gol2', 'gol3', 'lance', 'replay'])
+    await foto(id, `adesivo_${id}.png`, true);
   await nav.close();
 })();

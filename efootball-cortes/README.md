@@ -3,7 +3,8 @@
 Você joga e grava no PS5. O script assiste às gravações por você, acha os melhores lances
 (gols, chances, defesas, bola na trave) e exporta cada um pronto para postar:
 
-- **vertical 1080×1920** (Shorts / TikTok / Reels): o jogo no meio e o fundo desfocado do próprio jogo. Feito para live sem câmera.
+- **vertical 1080×1920 editado** (Shorts / TikTok / Reels): câmera seguindo o seu jogador, zoom e
+  "GOOOL!" no gol, replay em câmera lenta, meme e efeitos sonoros. Veja **Edição** abaixo.
 - **horizontal 1920×1080** (YouTube normal)
 - **compilação** opcional com todos os lances juntos
 - planilha `cortes.csv` com o tempo de cada lance
@@ -44,11 +45,11 @@ winget install DenoLand.Deno
 Feche e abra o PowerShell de novo e rode:
 
 ```powershell
-python -m pip install numpy yt-dlp
+python -m pip install numpy pillow yt-dlp
 ```
 
 O Deno e o yt-dlp só são necessários para baixar lives. No Mac:
-`brew install python ffmpeg deno && pip3 install numpy yt-dlp`.
+`brew install python ffmpeg deno && pip3 install numpy pillow yt-dlp`.
 
 ## 2. Coletar as gravações do PS5 (automático)
 
@@ -121,6 +122,31 @@ python cortes.py partida.mp4 --previa
 # você anotou os gols durante a live? corta exatamente neles
 python cortes.py live.mp4 --marcas 12:30,47:05,1:15:20
 ```
+
+## Edição dos lances (vertical)
+
+Todo corte vertical sai editado, sem você mexer em nada:
+
+1. **Câmera no jogador**: o script acha o triângulo ciano que o eFootball desenha em cima do jogador que
+   você controla e move um recorte quadrado junto, suave como uma câmera de verdade. O jogo aparece
+   1,25× maior que na tela inteira. Na comemoração (sem cursor), a câmera volta para o centro.
+2. **Gol**: zoom de impacto, tremida, flash, adesivo animado ("GOOOL!", "GOLAÇO!" ou "QUE GOL!"; "QUE
+   LANCE!" quando não foi gol) e um *boom* grave.
+3. **Replay**: o chute de novo, em câmera lenta e bem mais perto, com o selo "REPLAY", com whoosh na entrada e na saída.
+4. **Comemoração** até antes do replay do jogo.
+5. **Meme**: com a pasta `memes`, um meme entra logo depois do gol e o jogo abaixa.
+
+O áudio do PS5 vem baixo (cerca de -40 dB). A edição normaliza o volume para o padrão das redes.
+
+**Momento exato do gol:** depois do gol o jogo para e o cursor some de vez. O script usa isso para
+acertar o gol com diferença de meio segundo ou menos. Quando o cursor não some (defesa, bola na trave), vale a detecção pelo áudio.
+
+Os efeitos sonoros são sintetizados pelo próprio script (pasta `efeitos/`, gerada sozinha) e não têm
+direitos autorais. Os adesivos e a moldura da edição (`marca/adesivo_*.png`, `marca/moldura_edicao*.png`)
+saem do `marca.html` pelo `node marca/render.js`.
+
+Opções: `--zoom 1.4` (mais perto; o padrão é 1.25), `--sem-replay`, `--simples` (o corte antigo: jogo inteiro
+no meio, sem edição). Leva cerca de 1 min por corte num PC comum.
 
 ## Canal FH_CWB: identidade, textos e agenda
 
@@ -195,7 +221,9 @@ Ajustes: `--meme-atraso 1.5` (entra mais tarde; negativo entra antes do lance),
 | `--memes PASTA` | um meme por corte, no momento do lance | — (o `.bat` usa `memes/` se existir) |
 | `--meme-atraso S` | segundos depois do lance para o meme entrar | `0.5` |
 | `--meme-volume` / `--jogo-volume` | volume do meme / do jogo enquanto o meme toca | `1.0` / `0.35` |
-| `--zoom 1.3` | no vertical, aumenta o jogo (corta um pouco das laterais) | `1.0` |
+| `--zoom 1.4` | no vertical, aumenta o jogo | `1.25` (`1.0` no `--simples`) |
+| `--simples` | vertical sem edição (sem câmera no jogador, adesivo nem replay) | desligado |
+| `--sem-replay` | edição sem o replay em câmera lenta | desligado |
 | `--assinatura "@x"` | texto fixo no vídeo | — |
 | `--compilacao` | junta todos os cortes num vídeo só | desligado |
 | `--previa` | só lista os lances e grava o `cortes.csv` | desligado |
@@ -208,8 +236,7 @@ Ajustes: `--meme-atraso 1.5` (entra mais tarde; negativo entra antes do lance),
    **Veio lance bobo?** Suba: `--limiar 8`, ou use `--max 5` para ficar só com os melhores.
 3. **O corte começa tarde ou cedo demais?** Mude `--antes` (contra-ataque longo: `--antes 18`).
 4. Se a gravação tiver o seu microfone, o seu grito também conta como lance (o que costuma ser bom).
-5. **Jogadores pequenos no celular?** A câmera do eFootball é bem aberta. Use `--zoom 1.3`, que corta um pouco das
-   laterais e aumenta o jogo.
+5. **Quer o jogo mais perto (ou mais aberto)?** `--zoom 1.4` (ou `--zoom 1.1`).
 
 Calibragem com 4 gols reais (clipes do PS5, dez/2026): a torcida sobe **de 4 a 9 dB** no gol, por isso
 o limiar padrão é 4,5 (era 6, e com 6 metade dos gols ficava de fora). Isso ainda não foi testado com uma partida
@@ -218,5 +245,5 @@ inteira. Rode o `--previa` em uma e confira.
 ## Tempo de processamento
 
 - Análise de áudio: poucos segundos por partida.
-- Exportar: cerca de 10–20 s por corte num PC comum (1080p60).
+- Exportar: cerca de 1 min por corte editado (câmera no jogador, replay) e 10–20 s com `--simples`.
 - `--cenas`: decodifica o vídeo inteiro. Numa gravação 4K de 1 h pode levar vários minutos.
